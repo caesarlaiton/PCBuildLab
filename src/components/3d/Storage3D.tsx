@@ -3,7 +3,6 @@ import * as THREE from 'three';
 
 interface Storage3DProps {
   isSelected: boolean;
-  viewMode: string;
   onClick: () => void;
   onPointerOver: () => void;
   onPointerOut: () => void;
@@ -11,13 +10,11 @@ interface Storage3DProps {
 
 export const Storage3D: React.FC<Storage3DProps> = ({
   isSelected,
-  viewMode,
   onClick,
   onPointerOver,
   onPointerOut,
 }) => {
   const [hovered, setHovered] = useState(false);
-  const isThermal = viewMode === 'thermal';
 
   // Genera una textura nítida 2K en canvas similar a un SSD NVMe Samsung 990 PRO
   const ssdLabelTexture = useMemo(() => {
@@ -109,7 +106,7 @@ export const Storage3D: React.FC<Storage3DProps> = ({
       <mesh castShadow position={[0, -0.01, 0]}>
         <boxGeometry args={[0.26, 0.018, 0.86]} />
         <meshStandardMaterial
-          color={isThermal ? '#ef4444' : isSelected ? '#18181b' : '#0a0d12'}
+          color={isSelected ? '#18181b' : '#0a0d12'}
           metalness={0.4}
           roughness={0.6}
         />
@@ -151,8 +148,8 @@ export const Storage3D: React.FC<Storage3DProps> = ({
           map={ssdLabelTexture}
           roughness={0.3}
           metalness={0.1}
-          emissive={isThermal ? '#ef4444' : isSelected ? '#38bdf8' : hovered ? '#64748b' : '#000000'}
-          emissiveIntensity={isThermal ? 0.6 : isSelected ? 0.3 : hovered ? 0.15 : 0}
+          emissive={isSelected ? '#38bdf8' : hovered ? '#64748b' : '#000000'}
+          emissiveIntensity={isSelected ? 0.3 : hovered ? 0.15 : 0}
         />
       </mesh>
 

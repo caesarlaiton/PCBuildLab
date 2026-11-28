@@ -12,7 +12,6 @@ export const COMPONENTS_DATA: PCComponentData[] = [
     position: [-0.45, 0.05, -0.50],
     explodedOffset: [0, 1.2, 0],
     shortSummary: 'El cerebro de la computadora. Ejecuta instrucciones del sistema, cálculos de física, lógica de IA y orquesta los comandos de la GPU.',
-    thermalTemp: 78,
     powerDrawWatts: 253,
     detailedSpecs: [
       { label: 'Núcleos / Threads', value: '24 Cores (8P + 16E) / 32 Threads', highlight: true },
@@ -22,12 +21,6 @@ export const COMPONENTS_DATA: PCComponentData[] = [
       { label: 'TDP / Potencia Máxima', value: '125W Base / 253W Boost' },
       { label: 'Líneas PCIe', value: 'PCIe 5.0 (hasta 20 líneas)' },
       { label: 'Gráficos Integrados', value: 'UHD Graphics 770' }
-    ],
-    performanceMetrics: [
-      { name: 'Velocidad Single-Core', value: 98 },
-      { name: 'Cómputo Multi-Thread', value: 95 },
-      { name: 'Rendimiento en Juegos (FPS)', value: 96 },
-      { name: 'Eficiencia Térmica', value: 72 }
     ],
     defaultExplanation: `### Resumen Ejecutivo
 La **Central Processing Unit (CPU)** es el motor de cómputo principal de la PC. Procesa algoritmos secuenciales, tareas del sistema operativo, lógica de videojuegos, simulaciones físicas y envía instrucciones de renderizado a la tarjeta gráfica.
@@ -51,7 +44,6 @@ Una CPU más rápida evita los "cuellos de botella" donde una GPU de gama alta s
     position: [0, -0.45, 1.50],
     explodedOffset: [0, -0.8, 1.6],
     shortSummary: 'Acelerador masivamente paralelo dedicado a Ray Tracing 3D, rasterización, generación de fotogramas y cálculo matricial para redes neuronales.',
-    thermalTemp: 68,
     powerDrawWatts: 450,
     detailedSpecs: [
       { label: 'Núcleos CUDA / Stream', value: '16,384 Cores', highlight: true },
@@ -61,12 +53,6 @@ Una CPU más rápida evita los "cuellos de botella" donde una GPU de gama alta s
       { label: 'Núcleos Ray Tracing / Tensor', value: '3ª Gen RT / 4ª Gen Tensor' },
       { label: 'Estándar de Interfaz', value: 'PCIe 4.0 x16' },
       { label: 'Entrada de Alimentación', value: '12VHPWR (450W - 600W)' }
-    ],
-    performanceMetrics: [
-      { name: 'FPS en Juegos 4K', value: 99 },
-      { name: 'Tecnología Ray Tracing', value: 98 },
-      { name: 'Cómputo IA / Tensor', value: 97 },
-      { name: 'Capacidad de VRAM', value: 95 }
     ],
     defaultExplanation: `### Resumen Ejecutivo
 La **Graphics Processing Unit (GPU)** es un procesador especializado construido con miles de núcleos paralelos altamente eficientes, diseñados para resolver matemáticas matriciales complejas, transformaciones geométricas 3D, sombreado de píxeles e inferencia de IA.
@@ -85,12 +71,11 @@ La GPU determina directamente la fidelidad del renderizado 3D, los FPS en resolu
     category: 'Memoria del Sistema',
     subtitle: '32GB (2x16GB) DDR5 6400MHz CL32 RGB',
     icon: 'Layers',
-    color: '#cyan-400',
+    color: '#22d3ee',
     glowColor: '#22d3ee',
     position: [-0.40, 0.24, -0.48],
     explodedOffset: [1.6, 1.0, 0],
     shortSummary: 'Espacio de trabajo volátil ultrarrápido que almacena aplicaciones activas, recursos de juegos y datos temporales para el acceso inmediato de la CPU.',
-    thermalTemp: 45,
     powerDrawWatts: 15,
     detailedSpecs: [
       { label: 'Capacidad', value: '32 GB (2x 16 GB Dual Channel)', highlight: true },
@@ -100,12 +85,6 @@ La GPU determina directamente la fidelidad del renderizado 3D, los FPS en resolu
       { label: 'Voltaje de Alimentación', value: '1.35V (XMP 3.0 / EXPO)' },
       { label: 'Soporte ECC', value: 'On-Die ECC' },
       { label: 'Control RGB', value: 'Difusor Direccionable de 16.8M Colores' }
-    ],
-    performanceMetrics: [
-      { name: 'Tasa de Transferencia de Datos', value: 92 },
-      { name: 'Tiempos de Latencia', value: 88 },
-      { name: 'Capacidad Multitarea', value: 90 },
-      { name: 'Eficiencia Energética', value: 95 }
     ],
     defaultExplanation: `### Resumen Ejecutivo
 La **Random Access Memory (RAM)** actúa como un puente ultrarrápido entre el almacenamiento SSD de gran capacidad y la CPU. Mantiene en memoria viva los archivos del sistema operativo, pestañas del navegador, programas en segundo plano y recursos activos de juegos 3D.
@@ -129,7 +108,6 @@ Una cantidad insuficiente de RAM obliga a Windows a intercambiar memoria hacia e
     position: [0, 0, -0.1],
     explodedOffset: [0, 0, -1.8],
     shortSummary: 'El centro nervioso que conecta CPU, GPU, RAM, almacenamiento y periféricos mediante pistas PCIe de alta velocidad, VRMs y buses de chipset.',
-    thermalTemp: 52,
     powerDrawWatts: 40,
     detailedSpecs: [
       { label: 'Factor de Forma', value: 'ATX (305mm x 244mm)' },
@@ -139,12 +117,6 @@ Una cantidad insuficiente de RAM obliga a Windows a intercambiar memoria hacia e
       { label: 'Ranuras SSD M.2', value: '5x M.2 (1x PCIe 5.0 + 4x PCIe 4.0)' },
       { label: 'Conectividad I/O Trasera', value: 'Thunderbolt 4 (40Gbps), WiFi 6E, Ethernet 10Gb' },
       { label: 'Codec de Audio', value: 'ROG SupremeFX ALC4082 + ESS DAC' }
-    ],
-    performanceMetrics: [
-      { name: 'Estabilidad de Fases de Potencia', value: 97 },
-      { name: 'Velocidad del Bus PCIe 5.0', value: 98 },
-      { name: 'Puertos de Expansión', value: 95 },
-      { name: 'Disipación Térmica VRM', value: 90 }
     ],
     defaultExplanation: `### Resumen Ejecutivo
 La **Motherboard** es la placa de circuito impreso (PCB) principal que aloja y conecta eléctricamente cada componente de la computadora. Enruta señales de datos de alta frecuencia, alimentación DC limpia y telemetría de hardware a través de múltiples capas de cobre.
@@ -168,7 +140,6 @@ Una motherboard económica con refrigeración VRM deficiente provocará *thermal
     position: [0, -1.25, 2.20],
     explodedOffset: [0, -1.4, 1.0],
     shortSummary: 'Convierte el voltaje AC de la pared en rieles de voltaje DC limpios y regulados (+12V, +5V, +3.3V) con protección contra sobretensiones y alta eficiencia.',
-    thermalTemp: 42,
     powerDrawWatts: 15, // Consumo interno por conversión
     detailedSpecs: [
       { label: 'Capacidad de Potencia', value: '1000 Watts Continuos', highlight: true },
@@ -178,12 +149,6 @@ Una motherboard económica con refrigeración VRM deficiente provocará *thermal
       { label: 'Capacitores', value: '100% Japoneses Electrolíticos de 105°C' },
       { label: 'Rodamiento del Ventilador', value: '135mm Fluid Dynamic Bearing (Modo Zero RPM)' },
       { label: 'Protecciones', value: 'Protección contra Sobretensión OVP, UVP, OCP, OPP, SCP, OTP' }
-    ],
-    performanceMetrics: [
-      { name: 'Eficiencia de Conversión de Energía', value: 96 },
-      { name: 'Regulación de Rizado de Voltaje', value: 98 },
-      { name: 'Margen ante Picos Transitorios', value: 95 },
-      { name: 'Silencio Acústico', value: 92 }
     ],
     defaultExplanation: `### Resumen Ejecutivo
 La **Power Supply Unit (PSU)** toma la corriente alterna (AC) de 110V/220V desde el tomacorriente y la convierte en corriente continua (DC) segura y regulada (+12V, +5V, +3.3V) para los microchips sensibles.
@@ -207,7 +172,6 @@ La PSU es la base de la estabilidad del sistema. Una fuente de baja calidad pued
     position: [0.20, 0.05, 0.45],
     explodedOffset: [0, 0.8, 0.8],
     shortSummary: 'Unidad de memoria flash no volátil que ofrece arranques ultrarrápidos, carga instantánea de niveles en juegos y transmisión de recursos con DirectStorage.',
-    thermalTemp: 58,
     powerDrawWatts: 9,
     detailedSpecs: [
       { label: 'Velocidad de Lectura Secuencial', value: '12,400 MB/s', highlight: true },
@@ -217,12 +181,6 @@ La PSU es la base de la estabilidad del sistema. Una fuente de baja calidad pued
       { label: 'Tipo de Memoria NAND Flash', value: 'Micron 232-Layer 3D TLC NAND' },
       { label: 'Caché DRAM', value: '4GB LPDDR4 Cache' },
       { label: 'Resistencia / Durabilidad', value: '1,200 TBW (Terabytes Escritos)' }
-    ],
-    performanceMetrics: [
-      { name: 'Lectura / Escritura Secuencial', value: 99 },
-      { name: 'Latencia IOPS Aleatoria', value: 95 },
-      { name: 'Transmisión DirectStorage', value: 97 },
-      { name: 'Refrigeración por Disipador Térmico', value: 85 }
     ],
     defaultExplanation: `### Resumen Ejecutivo
 Las unidades **Non-Volatile Memory Express (NVMe) M.2 Solid State Drives (SSDs)** brindan almacenamiento persistente para el sistema operativo, juegos, proyectos y archivos multimedia. A diferencia de los antiguos discos duros mecánicos con cabezales, los SSD usan celdas de memoria flash 3D NAND sin partes móviles.
@@ -246,7 +204,6 @@ Pasar de un SSD SATA tradicional o un HDD a un SSD NVMe PCIe 5.0 elimina las esp
     position: [0, 0.17, -0.60],
     explodedOffset: [0, 2.4, 0],
     shortSummary: 'Extrae el alto calor generado por el difusor de la CPU mediante placas frías de cobre, circuitos de refrigerante líquido y ventiladores de alta presión estática.',
-    thermalTemp: 38,
     powerDrawWatts: 12,
     detailedSpecs: [
       { label: 'Tipo de Refrigeración', value: 'Circuito Líquido Todo-en-Uno (AIO) de 360mm', highlight: true },
@@ -256,12 +213,6 @@ Pasar de un SSD SATA tradicional o un HDD a un SSD NVMe PCIe 5.0 elimina las esp
       { label: 'Ventiladores Instalados', value: '3x Ventiladores PWM de 120mm con Levitación Magnética' },
       { label: 'Presión Estática del Ventilador', value: '4.2 mmH2O / 78 CFM de Flujo de Aire' },
       { label: 'Pantalla Personalizada', value: 'Pantalla IPS LCD de 3.5" (60Hz / Telemetría)' }
-    ],
-    performanceMetrics: [
-      { name: 'Disipación Térmica (Watts)', value: 98 },
-      { name: 'Control de Ruido Acústico', value: 92 },
-      { name: 'Velocidad de Flujo de Bomba', value: 95 },
-      { name: 'Estética y Pantalla', value: 96 }
     ],
     defaultExplanation: `### Resumen Ejecutivo
 El **CPU Cooler** es el sistema encargado de disipar el calor. Las CPU modernas generan una densidad térmica concentrada que supera los 250 Watts en una superficie menor que una estampilla. Sin refrigeración adecuada, una CPU se sobrecalentaría y se apagaría en segundos.

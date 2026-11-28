@@ -4,7 +4,6 @@ import * as THREE from 'three';
 
 interface RAM3DProps {
   isSelected: boolean;
-  viewMode: string;
   onClick: () => void;
   onPointerOver: () => void;
   onPointerOut: () => void;
@@ -12,7 +11,6 @@ interface RAM3DProps {
 
 export const RAM3D: React.FC<RAM3DProps> = ({
   isSelected,
-  viewMode,
   onClick,
   onPointerOver,
   onPointerOut,
@@ -31,8 +29,6 @@ export const RAM3D: React.FC<RAM3DProps> = ({
       );
     }
   });
-
-  const isThermal = viewMode === 'thermal';
 
   return (
     <group
@@ -57,11 +53,11 @@ export const RAM3D: React.FC<RAM3DProps> = ({
           <mesh castShadow position={[0, 0, 0]}>
             <boxGeometry args={[0.045, 0.48, 1.18]} />
             <meshStandardMaterial
-              color={isThermal ? '#ef4444' : isSelected ? '#18181b' : hovered ? '#27272a' : '#0d1117'}
+              color={isSelected ? '#18181b' : hovered ? '#27272a' : '#0d1117'}
               metalness={0.92}
               roughness={0.14}
-              emissive={isThermal ? '#dc2626' : isSelected ? '#ffffff' : hovered ? '#cbd5e1' : '#000000'}
-              emissiveIntensity={isThermal ? 0.6 : isSelected ? 0.4 : hovered ? 0.2 : 0}
+              emissive={isSelected ? '#ffffff' : hovered ? '#cbd5e1' : '#000000'}
+              emissiveIntensity={isSelected ? 0.4 : hovered ? 0.2 : 0}
             />
           </mesh>
 

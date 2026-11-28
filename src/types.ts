@@ -7,12 +7,6 @@ export interface ComponentSpec {
   highlight?: boolean;
 }
 
-export interface MetricData {
-  name: string;
-  value: number; // 0-100
-  unit?: string;
-}
-
 export interface PCComponentData {
   id: ComponentId;
   name: string;
@@ -27,9 +21,7 @@ export interface PCComponentData {
   scale?: [number, number, number];
   shortSummary: string;
   detailedSpecs: ComponentSpec[];
-  performanceMetrics: MetricData[];
   defaultExplanation: string;
-  thermalTemp: number;
   powerDrawWatts: number;
 }
 
@@ -43,16 +35,14 @@ export interface InventoryComponent {
   name: string;
   subtitle: string;
   imageUrl: string;
-  thermalTemp: number;
   powerDrawWatts: number;
   detailedSpecs: ComponentSpec[];
-  performanceMetrics: MetricData[];
   shortSummary: string;
   defaultExplanation: string;
   compatibilityNotes: string[];
 }
 
-export type ViewMode = 'standard' | 'exploded' | 'signal_flow' | 'thermal';
+export type ViewMode = 'standard' | 'exploded';
 
 export type BuildPreset = 'gaming' | 'workstation' | 'compact';
 

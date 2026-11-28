@@ -3,17 +3,16 @@ import {
   X,
   Sparkles,
   Zap,
-  Activity,
   Send,
   Loader2,
   ChevronRight,
   ChevronLeft,
-  Flame,
   Info,
   CheckCircle2,
   AlertCircle,
   ChevronDown,
-  Package
+  Package,
+  Trash2
 } from 'lucide-react';
 
 import {
@@ -40,6 +39,7 @@ interface ComponentSidePanelProps {
   onNavigatePrev: () => void;
   selectedProducts: Record<ComponentId, InventoryComponent | null>;
   onProductSelect: (product: InventoryComponent) => void;
+  onProductRemove: (componentId: ComponentId) => void;
 }
 
 export const ComponentSidePanel: React.FC<ComponentSidePanelProps> = ({
@@ -49,7 +49,8 @@ export const ComponentSidePanel: React.FC<ComponentSidePanelProps> = ({
   onNavigateNext,
   onNavigatePrev,
   selectedProducts,
-  onProductSelect
+  onProductSelect,
+  onProductRemove
 }) => {
   const [explanation, setExplanation] = useState<string>('');
   const [loadingAI, setLoadingAI] = useState<boolean>(false);
@@ -153,6 +154,14 @@ export const ComponentSidePanel: React.FC<ComponentSidePanelProps> = ({
   const handleProductChange = (product: InventoryComponent) => {
     playSelectSound();
     onProductSelect(product);
+    setImageError(false);
+    setSelectorOpen(false);
+  };
+
+  const handleProductClear = () => {
+    if (!component) return;
+    playSelectSound();
+    onProductRemove(component.id);
     setImageError(false);
     setSelectorOpen(false);
   };
@@ -287,13 +296,24 @@ export const ComponentSidePanel: React.FC<ComponentSidePanelProps> = ({
           ) : (
             <>
               <div className="space-y-2">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <label className="text-[10px] font-mono font-bold uppercase tracking-widest text-slate-600">
                     Seleccionar componente
                   </label>
-                  <span className="text-[10px] text-slate-500 font-mono">
-                    {availableProducts.length} disponibles
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] text-slate-500 font-mono">
+                      {availableProducts.length} disponibles
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleProductClear}
+                      className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-[10px] font-mono font-bold transition-colors cursor-pointer"
+                      title="Quitar componente seleccionado"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                      Quitar
+                    </button>
+                  </div>
                 </div>
 
                 <div className="relative">
@@ -324,10 +344,18 @@ export const ComponentSidePanel: React.FC<ComponentSidePanelProps> = ({
 
                   {selectorOpen && (
                     <div className="absolute top-full left-0 right-0 mt-2 z-50 bg-white border border-slate-300 rounded-xl shadow-xl overflow-hidden max-h-64 overflow-y-auto">
-                      <div className="px-3 py-2 bg-slate-50 border-b border-slate-200">
+                      <div className="px-3 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
                         <p className="text-[10px] uppercase tracking-widest font-mono font-bold text-slate-500">
                           Inventario disponible
                         </p>
+                        <button
+                          type="button"
+                          onClick={handleProductClear}
+                          className="flex items-center gap-1 text-[10px] font-mono font-bold text-red-600 hover:text-red-700 cursor-pointer"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          Eliminar selección
+                        </button>
                       </div>
                       {availableProducts.map((product) => (
                         <button
@@ -389,31 +417,17 @@ export const ComponentSidePanel: React.FC<ComponentSidePanelProps> = ({
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center gap-3">
+              <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
                   <div className="p-2.5 rounded-lg bg-slate-950 text-white">
                     <Zap className="w-4 h-4" />
                   </div>
                   <div>
                     <p className="text-[10px] text-slate-500 uppercase font-mono font-bold">
-                      Consumo máx.
+                      Consumo energético estimado
                     </p>
                     <p className="text-base font-mono text-slate-950 font-black">
                       {currentProduct.powerDrawWatts}W
-                    </p>
-                  </div>
-                </div>
-
-                <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center gap-3">
-                  <div className="p-2.5 rounded-lg bg-slate-950 text-white">
-                    <Flame className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <p className="text-[10px] text-slate-500 uppercase font-mono font-bold">
-                      Temperatura
-                    </p>
-                    <p className="text-base font-mono text-slate-950 font-black">
-                      {currentProduct.thermalTemp}°C
                     </p>
                   </div>
                 </div>
@@ -532,33 +546,6 @@ export const ComponentSidePanel: React.FC<ComponentSidePanelProps> = ({
                     </div>
                   ))}
                 </div>
-              </div>
-
-              <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
-                <h3 className="text-xs font-mono font-bold text-slate-950 border-b border-slate-200 pb-2 flex items-center gap-1.5">
-                  <Activity className="w-3.5 h-3.5 text-black" />
-                  Métricas de análisis funcional
-                </h3>
-
-                {currentProduct.performanceMetrics.map((metric, idx) => (
-                  <div key={idx} className="space-y-1">
-                    <div className="flex justify-between text-xs font-medium">
-                      <span className="text-slate-700">
-                        {metric.name}
-                      </span>
-                      <span className="text-slate-950 font-mono font-bold">
-                        {metric.value}%
-                      </span>
-                    </div>
-
-                    <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
-                      <div
-                        className="h-full bg-slate-950 transition-all duration-700"
-                        style={{ width: `${metric.value}%` }}
-                      />
-                    </div>
-                  </div>
-                ))}
               </div>
 
               <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">

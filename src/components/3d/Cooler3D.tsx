@@ -4,7 +4,6 @@ import * as THREE from 'three';
 
 interface Cooler3DProps {
   isSelected: boolean;
-  viewMode: string;
   showTubes?: boolean;
   showCase?: boolean;
   onClick: () => void;
@@ -24,7 +23,6 @@ interface Cooler3DProps {
  */
 export const Cooler3D: React.FC<Cooler3DProps> = ({
   isSelected,
-  viewMode,
   showTubes = true,
   showCase = false,
   onClick,
@@ -348,8 +346,6 @@ export const Cooler3D: React.FC<Cooler3DProps> = ({
     }
   });
 
-  const isThermal = viewMode === 'thermal';
-
   return (
     <group
       onClick={(e) => {
@@ -395,11 +391,11 @@ export const Cooler3D: React.FC<Cooler3DProps> = ({
         <mesh castShadow position={[0, 0.14, 0]}>
           <cylinderGeometry args={[0.32, 0.35, 0.28, 36]} />
           <meshStandardMaterial
-            color={isThermal ? '#06b6d4' : isSelected ? '#18181b' : hovered ? '#27272a' : '#0a0d14'}
+            color={isSelected ? '#18181b' : hovered ? '#27272a' : '#0a0d14'}
             metalness={0.92}
             roughness={0.08}
-            emissive={isThermal ? '#0891b2' : isSelected ? '#ffffff' : hovered ? '#cbd5e1' : '#000000'}
-            emissiveIntensity={isThermal ? 0.7 : isSelected ? 0.4 : hovered ? 0.2 : 0}
+            emissive={isSelected ? '#ffffff' : hovered ? '#cbd5e1' : '#000000'}
+            emissiveIntensity={isSelected ? 0.4 : hovered ? 0.2 : 0}
           />
         </mesh>
 

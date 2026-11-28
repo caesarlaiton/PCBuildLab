@@ -2,32 +2,8 @@
 import type {
   InventoryComponent,
   ComponentId,
-  ComponentSpec,
-  MetricData
+  ComponentSpec
 } from '../types';
-
-// ==========================================
-// MÉTRICAS INDIVIDUALES POR PRODUCTO
-// ==========================================
-
-function getProductMetrics(id: string): MetricData[] {
-  let hash = 0;
-
-  for (let i = 0; i < id.length; i++) {
-    hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
-  }
-
-  const getValue = (offset: number, min: number, max: number) => {
-    return min + ((hash + offset * 7919) % (max - min + 1));
-  };
-
-  return [
-    { name: 'Rendimiento', value: getValue(1, 76, 99) },
-    { name: 'Eficiencia', value: getValue(2, 72, 98) },
-    { name: 'Calidad', value: getValue(3, 78, 99) },
-    { name: 'Capacidad', value: getValue(4, 74, 98) }
-  ];
-}
 
 // ==========================================
 // FUNCIÓN PARA CREAR PRODUCTOS
@@ -39,7 +15,6 @@ function createItem(
   name: string,
   subtitle: string,
   imageUrl: string,
-  thermalTemp: number,
   powerDrawWatts: number,
   detailedSpecs: ComponentSpec[],
   shortSummary: string,
@@ -51,10 +26,8 @@ function createItem(
     name,
     subtitle,
     imageUrl,
-    thermalTemp,
     powerDrawWatts,
     detailedSpecs,
-    performanceMetrics: getProductMetrics(id),
     shortSummary,
     defaultExplanation: shortSummary,
     compatibilityNotes
@@ -76,7 +49,7 @@ export const COMPONENT_INVENTORY: InventoryComponent[] = [
     'Intel Core i9-14900KS',
     'Intel Core i9 / Raptor Lake Refresh',
     '/images/components/intel-i9-14900ks.png',
-    78, 253,
+    253,
     [
       { label: 'Núcleos / Hilos', value: '24 / 32', highlight: true },
       { label: 'Frecuencia máxima', value: '6.20 GHz' },
@@ -93,7 +66,7 @@ export const COMPONENT_INVENTORY: InventoryComponent[] = [
     'Intel Core i7-14700K',
     'Intel Core i7 / Raptor Lake Refresh',
     '/images/components/intel-i7-14700k.png',
-    72, 253,
+    253,
     [
       { label: 'Núcleos / Hilos', value: '20 / 28', highlight: true },
       { label: 'Frecuencia máxima', value: '5.60 GHz' },
@@ -110,7 +83,7 @@ export const COMPONENT_INVENTORY: InventoryComponent[] = [
     'Intel Core i5-14600K',
     'Intel Core i5 / Raptor Lake Refresh',
     '/images/components/intel-i5-14600k.png',
-    68, 181,
+    181,
     [
       { label: 'Núcleos / Hilos', value: '14 / 20', highlight: true },
       { label: 'Frecuencia máxima', value: '5.30 GHz' },
@@ -127,7 +100,7 @@ export const COMPONENT_INVENTORY: InventoryComponent[] = [
     'AMD Ryzen 9 7950X3D',
     'AMD Ryzen 9 / Zen 4',
     '/images/components/amd-ryzen-9-7950x3d.png',
-    75, 162,
+    162,
     [
       { label: 'Núcleos / Hilos', value: '16 / 32', highlight: true },
       { label: 'Frecuencia máxima', value: '5.70 GHz' },
@@ -144,7 +117,7 @@ export const COMPONENT_INVENTORY: InventoryComponent[] = [
     'AMD Ryzen 7 7800X3D',
     'AMD Ryzen 7 / Zen 4',
     '/images/components/amd-ryzen-7-7800x3d.png',
-    70, 120,
+    120,
     [
       { label: 'Núcleos / Hilos', value: '8 / 16', highlight: true },
       { label: 'Frecuencia máxima', value: '5.00 GHz' },
@@ -165,7 +138,7 @@ export const COMPONENT_INVENTORY: InventoryComponent[] = [
     'NVIDIA GeForce RTX 4090',
     'GeForce RTX 40 / Ada Lovelace',
     '/images/components/rtx-4090.png',
-    68, 450,
+    450,
     [
       { label: 'Núcleos CUDA', value: '16,384', highlight: true },
       { label: 'Memoria', value: '24 GB GDDR6X' },
@@ -182,7 +155,7 @@ export const COMPONENT_INVENTORY: InventoryComponent[] = [
     'NVIDIA GeForce RTX 4080 SUPER',
     'GeForce RTX 40 / Ada Lovelace',
     '/images/components/rtx-4080-super.png',
-    65, 320,
+    320,
     [
       { label: 'Núcleos CUDA', value: '10,240', highlight: true },
       { label: 'Memoria', value: '16 GB GDDR6X' },
@@ -199,7 +172,7 @@ export const COMPONENT_INVENTORY: InventoryComponent[] = [
     'NVIDIA GeForce RTX 4070 SUPER',
     'GeForce RTX 40 / Ada Lovelace',
     '/images/components/rtx-4070-super.png',
-    64, 220,
+    220,
     [
       { label: 'Núcleos CUDA', value: '7,168', highlight: true },
       { label: 'Memoria', value: '12 GB GDDR6X' },
@@ -216,7 +189,7 @@ export const COMPONENT_INVENTORY: InventoryComponent[] = [
     'AMD Radeon RX 7900 XTX',
     'Radeon RX 7000 / RDNA 3',
     '/images/components/rx-7900-xtx.png',
-    70, 355,
+    355,
     [
       { label: 'Unidades de cómputo', value: '96', highlight: true },
       { label: 'Memoria', value: '24 GB GDDR6' },
@@ -233,7 +206,7 @@ export const COMPONENT_INVENTORY: InventoryComponent[] = [
     'AMD Radeon RX 7800 XT',
     'Radeon RX 7000 / RDNA 3',
     '/images/components/rx-7800-xt.png',
-    66, 263,
+    263,
     [
       { label: 'Unidades de cómputo', value: '60', highlight: true },
       { label: 'Memoria', value: '16 GB GDDR6' },
@@ -254,7 +227,7 @@ export const COMPONENT_INVENTORY: InventoryComponent[] = [
     'Corsair Vengeance DDR5 32GB',
     '2 x 16 GB / 6000 MT/s',
     '/images/components/corsair-vengeance.png',
-    42, 10,
+    10,
     [
       { label: 'Capacidad', value: '32 GB', highlight: true },
       { label: 'Configuración', value: '2 x 16 GB' },
@@ -271,7 +244,7 @@ export const COMPONENT_INVENTORY: InventoryComponent[] = [
     'G.Skill Trident Z5 RGB 64GB',
     '2 x 32 GB / DDR5',
     '/images/components/gskill-trident-z5.png',
-    43, 12,
+    12,
     [
       { label: 'Capacidad', value: '64 GB', highlight: true },
       { label: 'Configuración', value: '2 x 32 GB' },
@@ -288,7 +261,7 @@ export const COMPONENT_INVENTORY: InventoryComponent[] = [
     'Kingston Fury Beast 32GB',
     '2 x 16 GB / DDR5',
     '/images/components/kingston-fury.png',
-    41, 10,
+    10,
     [
       { label: 'Capacidad', value: '32 GB', highlight: true },
       { label: 'Configuración', value: '2 x 16 GB' },
@@ -305,7 +278,7 @@ export const COMPONENT_INVENTORY: InventoryComponent[] = [
     'Corsair Dominator Titanium 64GB',
     '2 x 32 GB / DDR5',
     '/images/components/corsair-dominator.png',
-    44, 14,
+    14,
     [
       { label: 'Capacidad', value: '64 GB', highlight: true },
       { label: 'Configuración', value: '2 x 32 GB' },
@@ -322,7 +295,7 @@ export const COMPONENT_INVENTORY: InventoryComponent[] = [
     'G.Skill Ripjaws S5 32GB',
     '2 x 16 GB / DDR5',
     '/images/components/gskill-ripjaws.png',
-    40, 10,
+    10,
     [
       { label: 'Capacidad', value: '32 GB', highlight: true },
       { label: 'Configuración', value: '2 x 16 GB' },
@@ -343,7 +316,7 @@ export const COMPONENT_INVENTORY: InventoryComponent[] = [
     'ASUS ROG Maximus Z790 Hero',
     'Intel Z790 / ATX',
     '/images/components/asus-z790-hero.png',
-    45, 60,
+    60,
     [
       { label: 'Socket', value: 'LGA 1700', highlight: true },
       { label: 'Chipset', value: 'Intel Z790' },
@@ -360,7 +333,7 @@ export const COMPONENT_INVENTORY: InventoryComponent[] = [
     'MSI MPG Z790 Carbon WiFi',
     'Intel Z790 / ATX',
     '/images/components/msi-z790-carbon.png',
-    44, 55,
+    55,
     [
       { label: 'Socket', value: 'LGA 1700', highlight: true },
       { label: 'Chipset', value: 'Intel Z790' },
@@ -377,7 +350,7 @@ export const COMPONENT_INVENTORY: InventoryComponent[] = [
     'Gigabyte Z790 AORUS Elite AX',
     'Intel Z790 / ATX',
     '/images/components/gigabyte-z790-aorus.png',
-    43, 50,
+    50,
     [
       { label: 'Socket', value: 'LGA 1700', highlight: true },
       { label: 'Chipset', value: 'Intel Z790' },
@@ -394,7 +367,7 @@ export const COMPONENT_INVENTORY: InventoryComponent[] = [
     'ASUS ROG Crosshair X670E Hero',
     'AMD X670E / ATX',
     '/images/components/asus-x670e-hero.png',
-    46, 65,
+    65,
     [
       { label: 'Socket', value: 'AM5', highlight: true },
       { label: 'Chipset', value: 'AMD X670E' },
@@ -411,7 +384,7 @@ export const COMPONENT_INVENTORY: InventoryComponent[] = [
     'MSI MAG B650 Tomahawk WiFi',
     'AMD B650 / ATX',
     '/images/components/msi-b650-tomahawk.png',
-    44, 50,
+    50,
     [
       { label: 'Socket', value: 'AM5', highlight: true },
       { label: 'Chipset', value: 'AMD B650' },
@@ -428,7 +401,7 @@ export const COMPONENT_INVENTORY: InventoryComponent[] = [
     'ASUS TUF Gaming B760-PLUS WIFI D4',
     'Intel B760 / ATX / DDR4',
     '/images/components/asus-tuf-b760-d4.png',
-    43, 50,
+    50,
     [
       { label: 'Socket', value: 'LGA 1700', highlight: true },
       { label: 'Chipset', value: 'Intel B760' },
@@ -453,7 +426,7 @@ export const COMPONENT_INVENTORY: InventoryComponent[] = [
     'Corsair RM1000x',
     '1000W / 80 PLUS Gold',
     '/images/components/corsair-rm1000x.png',
-    40, 0,
+    0,
     [
       { label: 'Potencia', value: '1000 W', highlight: true },
       { label: 'Certificación', value: '80 PLUS Gold' },
@@ -470,7 +443,7 @@ export const COMPONENT_INVENTORY: InventoryComponent[] = [
     'Seasonic PRIME TX-1300',
     '1300W / 80 PLUS Titanium',
     '/images/components/seasonic-prime-tx.png',
-    38, 0,
+    0,
     [
       { label: 'Potencia', value: '1300 W', highlight: true },
       { label: 'Certificación', value: '80 PLUS Titanium' },
@@ -487,7 +460,7 @@ export const COMPONENT_INVENTORY: InventoryComponent[] = [
     'Corsair RM850x',
     '850W / 80 PLUS Gold',
     '/images/components/corsair-rm850x.png',
-    40, 0,
+    0,
     [
       { label: 'Potencia', value: '850 W', highlight: true },
       { label: 'Certificación', value: '80 PLUS Gold' },
@@ -504,7 +477,7 @@ export const COMPONENT_INVENTORY: InventoryComponent[] = [
     'MSI MPG A1000G',
     '1000W / 80 PLUS Gold',
     '/images/components/msi-a1000g.png',
-    41, 0,
+    0,
     [
       { label: 'Potencia', value: '1000 W', highlight: true },
       { label: 'Certificación', value: '80 PLUS Gold' },
@@ -521,7 +494,7 @@ export const COMPONENT_INVENTORY: InventoryComponent[] = [
     'be quiet! Dark Power 13',
     '1000W / 80 PLUS Titanium',
     '/images/components/bequiet-dark-power-13.png',
-    39, 0,
+    0,
     [
       { label: 'Potencia', value: '1000 W', highlight: true },
       { label: 'Certificación', value: '80 PLUS Titanium' },
@@ -540,7 +513,7 @@ export const COMPONENT_INVENTORY: InventoryComponent[] = [
     'Corsair RM650x',
     '650W / 80 PLUS Gold',
     '/images/components/corsair-rm650x.png',
-    40, 0,
+    0,
     [
       { label: 'Potencia', value: '650 W', highlight: true },
       { label: 'Certificación', value: '80 PLUS Gold' },
@@ -561,7 +534,7 @@ export const COMPONENT_INVENTORY: InventoryComponent[] = [
     'Samsung 990 PRO 2TB',
     'NVMe SSD / PCIe 4.0',
     '/images/components/samsung-990-pro.png',
-    48, 8,
+    8,
     [
       { label: 'Capacidad', value: '2 TB', highlight: true },
       { label: 'Interfaz', value: 'PCIe 4.0 x4' },
@@ -578,7 +551,7 @@ export const COMPONENT_INVENTORY: InventoryComponent[] = [
     'WD Black SN850X 2TB',
     'NVMe SSD / PCIe 4.0',
     '/images/components/wd-black-sn850x.png',
-    49, 8,
+    8,
     [
       { label: 'Capacidad', value: '2 TB', highlight: true },
       { label: 'Interfaz', value: 'PCIe 4.0 x4' },
@@ -595,7 +568,7 @@ export const COMPONENT_INVENTORY: InventoryComponent[] = [
     'Crucial T500 2TB',
     'NVMe SSD / PCIe 4.0',
     '/images/components/crucial-t500.png',
-    47, 8,
+    8,
     [
       { label: 'Capacidad', value: '2 TB', highlight: true },
       { label: 'Interfaz', value: 'PCIe 4.0 x4' },
@@ -612,7 +585,7 @@ export const COMPONENT_INVENTORY: InventoryComponent[] = [
     'Kingston KC3000 2TB',
     'NVMe SSD / PCIe 4.0',
     '/images/components/kingston-kc3000.png',
-    50, 8,
+    8,
     [
       { label: 'Capacidad', value: '2 TB', highlight: true },
       { label: 'Interfaz', value: 'PCIe 4.0 x4' },
@@ -629,7 +602,7 @@ export const COMPONENT_INVENTORY: InventoryComponent[] = [
     'Samsung 870 EVO 2TB',
     'SSD SATA III / 2.5 pulgadas',
     '/images/components/samsung-870-evo.png',
-    42, 4,
+    4,
     [
       { label: 'Capacidad', value: '2 TB', highlight: true },
       { label: 'Interfaz', value: 'SATA III 6 Gb/s' },
@@ -650,7 +623,7 @@ export const COMPONENT_INVENTORY: InventoryComponent[] = [
     'Corsair iCUE H150i ELITE',
     'Refrigeración líquida AIO / 360 mm',
     '/images/components/corsair-h150i.png',
-    35, 15,
+    15,
     [
       { label: 'Tipo', value: 'Líquida AIO', highlight: true },
       { label: 'Radiador', value: '360 mm' },
@@ -667,7 +640,7 @@ export const COMPONENT_INVENTORY: InventoryComponent[] = [
     'NZXT Kraken 360',
     'Refrigeración líquida AIO / 360 mm',
     '/images/components/nzxt-kraken-360.png',
-    36, 15,
+    15,
     [
       { label: 'Tipo', value: 'Líquida AIO', highlight: true },
       { label: 'Radiador', value: '360 mm' },
@@ -684,7 +657,7 @@ export const COMPONENT_INVENTORY: InventoryComponent[] = [
     'Noctua NH-D15',
     'Refrigeración por aire / Doble torre',
     '/images/components/noctua-nh-d15.png',
-    40, 3,
+    3,
     [
       { label: 'Tipo', value: 'Aire', highlight: true },
       { label: 'Ventiladores', value: '2 x 140 mm' },
@@ -701,7 +674,7 @@ export const COMPONENT_INVENTORY: InventoryComponent[] = [
     'DeepCool AK620',
     'Refrigeración por aire / Doble torre',
     '/images/components/deepcool-ak620.png',
-    42, 3,
+    3,
     [
       { label: 'Tipo', value: 'Aire', highlight: true },
       { label: 'Ventiladores', value: '2 x 120 mm' },
@@ -718,7 +691,7 @@ export const COMPONENT_INVENTORY: InventoryComponent[] = [
     'Arctic Liquid Freezer III 360',
     'Refrigeración líquida AIO / 360 mm',
     '/images/components/arctic-liquid-freezer-iii.png',
-    34, 15,
+    15,
     [
       { label: 'Tipo', value: 'Líquida AIO', highlight: true },
       { label: 'Radiador', value: '360 mm' },

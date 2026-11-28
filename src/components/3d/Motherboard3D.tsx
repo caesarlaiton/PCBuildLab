@@ -4,7 +4,6 @@ import * as THREE from 'three';
 
 interface Motherboard3DProps {
   isSelected: boolean;
-  viewMode: string;
   onClick: () => void;
   onPointerOver: () => void;
   onPointerOut: () => void;
@@ -12,7 +11,6 @@ interface Motherboard3DProps {
 
 export const Motherboard3D: React.FC<Motherboard3DProps> = ({
   isSelected,
-  viewMode,
   onClick,
   onPointerOver,
   onPointerOut,
@@ -29,8 +27,6 @@ export const Motherboard3D: React.FC<Motherboard3DProps> = ({
       groupRef.current.scale.set(1, 1, 1);
     }
   });
-
-  const isThermal = viewMode === 'thermal';
 
   // Arreglos auxiliares para bancos realistas de componentes
   const vrmCapacitors = [
@@ -80,7 +76,7 @@ export const Motherboard3D: React.FC<Motherboard3DProps> = ({
       <mesh position={[0, -0.05, 0]} receiveShadow castShadow>
         <boxGeometry args={[2.7, 0.1, 2.7]} />
         <meshStandardMaterial
-          color={isThermal ? '#ef4444' : isSelected ? '#18181b' : hovered ? '#27272a' : '#080c14'}
+          color={isSelected ? '#18181b' : hovered ? '#27272a' : '#080c14'}
           roughness={0.22}
           metalness={0.88}
           emissive={isSelected ? '#ffffff' : hovered ? '#94a3b8' : '#000000'}
@@ -162,11 +158,9 @@ export const Motherboard3D: React.FC<Motherboard3DProps> = ({
         <mesh castShadow>
           <boxGeometry args={[0.65, 0.12, 0.14]} />
           <meshStandardMaterial
-            color={isThermal ? '#f97316' : '#1e293b'}
+            color="#1e293b"
             metalness={0.92}
             roughness={0.15}
-            emissive={isThermal ? '#ea580c' : '#000000'}
-            emissiveIntensity={isThermal ? 0.6 : 0}
           />
         </mesh>
         {/* Ranuras de refrigeración */}
@@ -183,11 +177,9 @@ export const Motherboard3D: React.FC<Motherboard3DProps> = ({
         <mesh castShadow>
           <boxGeometry args={[0.14, 0.12, 0.65]} />
           <meshStandardMaterial
-            color={isThermal ? '#ef4444' : '#1e293b'}
+            color="#1e293b"
             metalness={0.92}
             roughness={0.15}
-            emissive={isThermal ? '#dc2626' : '#000000'}
-            emissiveIntensity={isThermal ? 0.6 : 0}
           />
         </mesh>
         {/* Ranuras de refrigeración */}

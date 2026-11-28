@@ -1,8 +1,8 @@
 import React, { useRef, useState, useEffect, Suspense } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, ContactShadows, Sparkles, Environment, useProgress } from '@react-three/drei';
 import * as THREE from 'three';
-import { ComponentId, InventoryComponent, ViewMode } from '../../types';
+import { ComponentId, InventoryComponent } from '../../types';
 import { COMPONENTS_DATA } from '../../data/componentsData';
 import { Motherboard3D } from './Motherboard3D';
 import { CPU3D } from './CPU3D';
@@ -19,11 +19,11 @@ interface PCSceneProps {
   selectedComponentId: ComponentId | null;
   onSelectComponent: (id: ComponentId) => void;
   explodedFactor: number;
-  viewMode: ViewMode;
   showCase?: boolean;
   hoveredComponentId: ComponentId | null;
   onHoverComponent: (id: ComponentId | null) => void;
   hideLabels?: boolean;
+  resetCameraTrigger?: number;
   // Productos elegidos por el usuario, indexados por el tipo de componente.
   selectedProducts: Record<ComponentId, InventoryComponent | null>;
 }
@@ -158,15 +158,51 @@ const getComponentTransform = (
   }
 };
 
+const DEFAULT_CAMERA_POSITION = new THREE.Vector3(4.8, 3.8, 5.5);
+
 // Rig de cámara para enfoque fluido hacia el componente seleccionado
 const CameraRig: React.FC<{
   selectedId: ComponentId | null;
   showCase: boolean;
   explodedFactor: number;
+  resetCameraTrigger: number;
   controlsRef: React.RefObject<any>;
-}> = ({ selectedId, showCase, explodedFactor, controlsRef }) => {
+}> = ({ selectedId, showCase, explodedFactor, resetCameraTrigger, controlsRef }) => {
+  const { camera } = useThree();
+  const isResettingRef = useRef(false);
+  const prevTriggerRef = useRef(resetCameraTrigger);
+
+  useEffect(() => {
+    if (resetCameraTrigger !== prevTriggerRef.current) {
+      prevTriggerRef.current = resetCameraTrigger;
+      isResettingRef.current = true;
+    }
+  }, [resetCameraTrigger]);
+
+  useEffect(() => {
+    if (selectedId) {
+      isResettingRef.current = false;
+    }
+  }, [selectedId]);
+
   useFrame((_, delta) => {
     if (!controlsRef.current) return;
+
+    if (isResettingRef.current) {
+      camera.position.lerp(DEFAULT_CAMERA_POSITION, delta * 5);
+      controlsRef.current.target.lerp(new THREE.Vector3(0, 0, 0), delta * 5);
+      controlsRef.current.update();
+      if (
+        camera.position.distanceTo(DEFAULT_CAMERA_POSITION) < 0.05 &&
+        controlsRef.current.target.length() < 0.05
+      ) {
+        camera.position.copy(DEFAULT_CAMERA_POSITION);
+        controlsRef.current.target.set(0, 0, 0);
+        controlsRef.current.update();
+        isResettingRef.current = false;
+      }
+      return;
+    }
 
     let targetPos = new THREE.Vector3(0, 0, 0);
     if (selectedId) {
@@ -366,6 +402,7 @@ export const PCScene: React.FC<PCSceneProps> = (props) => {
             selectedId={props.selectedComponentId}
             showCase={props.showCase ?? true}
             explodedFactor={props.explodedFactor}
+            resetCameraTrigger={props.resetCameraTrigger ?? 0}
             controlsRef={controlsRef}
           />
 
@@ -414,7 +451,6 @@ export const PCScene: React.FC<PCSceneProps> = (props) => {
                 {comp.id === 'motherboard' && (
                   <Motherboard3D
                     isSelected={isSelected}
-                    viewMode={props.viewMode}
                     onClick={() => props.onSelectComponent(comp.id)}
                     onPointerOver={() => props.onHoverComponent(comp.id)}
                     onPointerOut={() => props.onHoverComponent(null)}
@@ -423,7 +459,6 @@ export const PCScene: React.FC<PCSceneProps> = (props) => {
                 {comp.id === 'cpu' && (
                   <CPU3D
                     isSelected={isSelected}
-                    viewMode={props.viewMode}
                     onClick={() => props.onSelectComponent(comp.id)}
                     onPointerOver={() => props.onHoverComponent(comp.id)}
                     onPointerOut={() => props.onHoverComponent(null)}
@@ -432,7 +467,6 @@ export const PCScene: React.FC<PCSceneProps> = (props) => {
                 {comp.id === 'gpu' && (
                   <GPU3D
                     isSelected={isSelected}
-                    viewMode={props.viewMode}
                     onClick={() => props.onSelectComponent(comp.id)}
                     onPointerOver={() => props.onHoverComponent(comp.id)}
                     onPointerOut={() => props.onHoverComponent(null)}
@@ -441,7 +475,6 @@ export const PCScene: React.FC<PCSceneProps> = (props) => {
                 {comp.id === 'ram' && (
                   <RAM3D
                     isSelected={isSelected}
-                    viewMode={props.viewMode}
                     onClick={() => props.onSelectComponent(comp.id)}
                     onPointerOver={() => props.onHoverComponent(comp.id)}
                     onPointerOut={() => props.onHoverComponent(null)}
@@ -450,7 +483,6 @@ export const PCScene: React.FC<PCSceneProps> = (props) => {
                 {comp.id === 'psu' && (
                   <PSU3D
                     isSelected={isSelected}
-                    viewMode={props.viewMode}
                     onClick={() => props.onSelectComponent(comp.id)}
                     onPointerOver={() => props.onHoverComponent(comp.id)}
                     onPointerOut={() => props.onHoverComponent(null)}
@@ -459,7 +491,6 @@ export const PCScene: React.FC<PCSceneProps> = (props) => {
                 {comp.id === 'storage' && (
                   <Storage3D
                     isSelected={isSelected}
-                    viewMode={props.viewMode}
                     onClick={() => props.onSelectComponent(comp.id)}
                     onPointerOver={() => props.onHoverComponent(comp.id)}
                     onPointerOut={() => props.onHoverComponent(null)}
@@ -468,7 +499,6 @@ export const PCScene: React.FC<PCSceneProps> = (props) => {
                 {comp.id === 'cooler' && (
                   <Cooler3D
                     isSelected={isSelected}
-                    viewMode={props.viewMode}
                     showTubes={props.showCase}
                     showCase={props.showCase}
                     onClick={() => props.onSelectComponent(comp.id)}

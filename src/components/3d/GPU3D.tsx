@@ -4,7 +4,6 @@ import * as THREE from 'three';
 
 interface GPU3DProps {
   isSelected: boolean;
-  viewMode: string;
   onClick: () => void;
   onPointerOver: () => void;
   onPointerOut: () => void;
@@ -23,7 +22,6 @@ interface GPU3DProps {
  */
 export const GPU3D: React.FC<GPU3DProps> = ({
   isSelected,
-  viewMode,
   onClick,
   onPointerOver,
   onPointerOut,
@@ -200,20 +198,14 @@ export const GPU3D: React.FC<GPU3DProps> = ({
     if (fan2Ref.current) fan2Ref.current.rotation.z += delta * spinSpeed;
   });
 
-  const isThermal = viewMode === 'thermal';
-
   // Color metálico champán/titanio del armazón de la RTX 4090 FE e iluminaciones emisivas
-  const frameColor = isThermal
-    ? '#ef4444'
-    : isSelected
+  const frameColor = isSelected
     ? '#ffffff'
     : hovered
     ? '#e2e8f0'
     : '#cbd5e1'; // Plata champán premium / metal anodizado en titanio
 
-  const shroudColor = isThermal
-    ? '#dc2626'
-    : isSelected
+  const shroudColor = isSelected
     ? '#1e293b'
     : hovered
     ? '#27272a'
@@ -245,8 +237,8 @@ export const GPU3D: React.FC<GPU3DProps> = ({
           color={shroudColor}
           metalness={0.82}
           roughness={0.3}
-          emissive={isThermal ? '#dc2626' : isSelected ? '#ffffff' : hovered ? '#94a3b8' : '#000000'}
-          emissiveIntensity={isThermal ? 0.75 : isSelected ? 0.35 : hovered ? 0.15 : 0}
+          emissive={isSelected ? '#ffffff' : hovered ? '#94a3b8' : '#000000'}
+          emissiveIntensity={isSelected ? 0.35 : hovered ? 0.15 : 0}
         />
       </mesh>
 
@@ -256,7 +248,7 @@ export const GPU3D: React.FC<GPU3DProps> = ({
           <mesh key={`fin-${i}`} position={[-1.32 + i * 0.063, 0, 0]}>
             <boxGeometry args={[0.012, 1.04, 0.42]} />
             <meshStandardMaterial
-              color={isThermal ? (i > 12 && i < 30 ? '#ef4444' : '#3b82f6') : '#334155'}
+              color="#334155"
               metalness={0.92}
               roughness={0.18}
             />

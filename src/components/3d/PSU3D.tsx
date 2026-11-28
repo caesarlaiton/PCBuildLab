@@ -4,7 +4,6 @@ import * as THREE from 'three';
 
 interface PSU3DProps {
   isSelected: boolean;
-  viewMode: string;
   onClick: () => void;
   onPointerOver: () => void;
   onPointerOut: () => void;
@@ -12,7 +11,6 @@ interface PSU3DProps {
 
 export const PSU3D: React.FC<PSU3DProps> = ({
   isSelected,
-  viewMode,
   onClick,
   onPointerOver,
   onPointerOut,
@@ -25,8 +23,6 @@ export const PSU3D: React.FC<PSU3DProps> = ({
       psuFanRef.current.rotation.z += delta * 9;
     }
   });
-
-  const isThermal = viewMode === 'thermal';
 
   return (
     <group
@@ -48,11 +44,11 @@ export const PSU3D: React.FC<PSU3DProps> = ({
       <mesh castShadow position={[0, 0, 0]}>
         <boxGeometry args={[0.54, 1.25, 1.35]} />
         <meshStandardMaterial
-          color={isThermal ? '#ef4444' : isSelected ? '#18181b' : hovered ? '#27272a' : '#0e131f'}
+          color={isSelected ? '#18181b' : hovered ? '#27272a' : '#0e131f'}
           metalness={0.88}
           roughness={0.22}
-          emissive={isThermal ? '#dc2626' : isSelected ? '#ffffff' : hovered ? '#cbd5e1' : '#000000'}
-          emissiveIntensity={isThermal ? 0.6 : isSelected ? 0.4 : hovered ? 0.2 : 0}
+          emissive={isSelected ? '#ffffff' : hovered ? '#cbd5e1' : '#000000'}
+          emissiveIntensity={isSelected ? 0.4 : hovered ? 0.2 : 0}
         />
       </mesh>
 

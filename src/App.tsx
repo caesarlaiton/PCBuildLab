@@ -26,6 +26,7 @@ export default function App() {
   const [showCase, setShowCase] = useState<boolean>(true);
   const [showLabels, setShowLabels] = useState<boolean>(true);
   const [explodedFactor, setExplodedFactor] = useState<number>(0);
+  const [resetCameraTrigger, setResetCameraTrigger] = useState<number>(0);
   const [isAIAssistantOpen, setIsAIAssistantOpen] = useState<boolean>(false);
 
   // Registro global de los productos seleccionados para cada componente
@@ -48,6 +49,16 @@ export default function App() {
       [product.componentId]: product
     }));
   };
+
+  // Quitar el producto seleccionado de una categoría individual
+  const handleProductRemove = (componentId: ComponentId) => {
+    setSelectedProducts((prev) => ({
+      ...prev,
+      [componentId]: null
+    }));
+  };
+
+  const hasSelectedProducts = Object.values(selectedProducts).some(Boolean);
 
   // Majear cambio de modo de vista
   const handleSetViewMode = (mode: ViewMode) => {
@@ -119,7 +130,14 @@ export default function App() {
         showLabels={showLabels}
         onToggleLabels={() => setShowLabels((prev) => !prev)}
         onOpenAIAssistant={() => setIsAIAssistantOpen(true)}
-        onResetView={() => {
+        hasSelectedProducts={hasSelectedProducts}
+        onResetCamera={() => {
+          setSelectedComponentId(null);
+          setExplodedFactor(0);
+          setViewMode('standard');
+          setResetCameraTrigger((prev) => prev + 1);
+        }}
+        onClearBuild={() => {
           setSelectedComponentId(null);
           setSelectedProducts({
             cpu: null,
@@ -130,8 +148,6 @@ export default function App() {
             storage: null,
             cooler: null
           });
-          setExplodedFactor(0);
-          setViewMode('standard');
         }}
       />
 
@@ -143,11 +159,11 @@ export default function App() {
           if (id) playSelectSound();
         }}
         explodedFactor={explodedFactor}
-        viewMode={viewMode}
         showCase={showCase}
         hoveredComponentId={hoveredComponentId}
         onHoverComponent={setHoveredComponentId}
         hideLabels={!showLabels || isAIAssistantOpen}
+        resetCameraTrigger={resetCameraTrigger}
         selectedProducts={selectedProducts}
       />
 
@@ -156,6 +172,7 @@ export default function App() {
         activePreset={activePreset}
         selectedProducts={selectedProducts}
         onProductSelect={handleProductSelect}
+        onProductRemove={handleProductRemove}
         onClose={() => setSelectedComponentId(null)}
         onNavigateNext={handleNavigateNext}
         onNavigatePrev={handleNavigatePrev}

@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 
 interface CPU3DProps {
   isSelected: boolean;
-  viewMode: string;
   onClick: () => void;
   onPointerOver: () => void;
   onPointerOut: () => void;
@@ -10,13 +9,11 @@ interface CPU3DProps {
 
 export const CPU3D: React.FC<CPU3DProps> = ({
   isSelected,
-  viewMode,
   onClick,
   onPointerOver,
   onPointerOut,
 }) => {
   const [hovered, setHovered] = useState(false);
-  const isThermal = viewMode === 'thermal';
 
   return (
     <group
@@ -38,7 +35,7 @@ export const CPU3D: React.FC<CPU3DProps> = ({
       <mesh castShadow position={[0, -0.02, 0]}>
         <boxGeometry args={[0.82, 0.035, 0.82]} />
         <meshStandardMaterial
-          color={isThermal ? '#ef4444' : isSelected ? '#18181b' : '#047857'}
+          color={isSelected ? '#18181b' : '#047857'}
           metalness={0.4}
           roughness={0.45}
         />
@@ -70,11 +67,11 @@ export const CPU3D: React.FC<CPU3DProps> = ({
       <mesh castShadow position={[0, 0.035, 0]}>
         <boxGeometry args={[0.7, 0.065, 0.7]} />
         <meshStandardMaterial
-          color={isThermal ? '#ef4444' : isSelected ? '#18181b' : hovered ? '#ffffff' : '#f8fafc'}
+          color={isSelected ? '#18181b' : hovered ? '#ffffff' : '#f8fafc'}
           metalness={0.96}
           roughness={0.12}
-          emissive={isThermal ? '#dc2626' : isSelected ? '#ffffff' : hovered ? '#cbd5e1' : '#000000'}
-          emissiveIntensity={isThermal ? 0.8 : isSelected ? 0.4 : hovered ? 0.2 : 0}
+          emissive={isSelected ? '#ffffff' : hovered ? '#cbd5e1' : '#000000'}
+          emissiveIntensity={isSelected ? 0.4 : hovered ? 0.2 : 0}
         />
       </mesh>
 
