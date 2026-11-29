@@ -10,6 +10,7 @@ import {
   Trash2,
   Monitor,
   Tag,
+  ClipboardList,
 } from 'lucide-react';
 import { ViewMode } from '../../types';
 import { getSoundEnabled, setSoundEnabled, playSelectSound } from '../../utils/audio';
@@ -21,6 +22,9 @@ interface HeaderProps {
   onToggleCase: () => void;
   showLabels: boolean;
   onToggleLabels: () => void;
+  isSummaryOpen: boolean;
+  onToggleSummary: () => void;
+  selectedCount: number;
   onOpenAIAssistant: () => void;
   hasSelectedProducts: boolean;
   onResetCamera: () => void;
@@ -34,6 +38,9 @@ export const Header: React.FC<HeaderProps> = ({
   onToggleCase,
   showLabels,
   onToggleLabels,
+  isSummaryOpen,
+  onToggleSummary,
+  selectedCount,
   onOpenAIAssistant,
   hasSelectedProducts,
   onResetCamera,
@@ -141,6 +148,23 @@ export const Header: React.FC<HeaderProps> = ({
         >
           <Tag className="w-3.5 h-3.5" />
           <span>Tags: {showLabels ? 'ON' : 'OFF'}</span>
+        </button>
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            playSelectSound();
+            onToggleSummary();
+          }}
+          onPointerDown={(e) => e.stopPropagation()}
+          title="Mostrar u ocultar resumen del ensamble"
+          className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold tracking-wider uppercase font-mono transition-all cursor-pointer border ${
+            isSummaryOpen
+              ? 'bg-slate-950 text-white border-slate-950 shadow-md'
+              : 'bg-slate-100 text-slate-700 border-slate-300 hover:text-black hover:bg-slate-200'
+          }`}
+        >
+          <ClipboardList className="w-3.5 h-3.5" />
+          <span>Resumen ({selectedCount}/7)</span>
         </button>
       </div>
 

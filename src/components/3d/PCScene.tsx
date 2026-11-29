@@ -325,6 +325,7 @@ export const PCScene: React.FC<PCSceneProps> = (props) => {
         gl={{
           antialias: true,
           alpha: true,
+          preserveDrawingBuffer: true,
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.25,
         }}

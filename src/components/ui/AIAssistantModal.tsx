@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Bot, X, Send, Sparkles, Loader2, Cpu, CheckCircle } from 'lucide-react';
-import { ComponentId, BuildPreset } from '../../types';
+import { ComponentId, BuildPreset, InventoryComponent } from '../../types';
+import { CompatibilityResult } from '../../utils/compatibility';
 import { playSelectSound } from '../../utils/audio';
 
 interface AIAssistantModalProps {
@@ -8,6 +9,8 @@ interface AIAssistantModalProps {
   onClose: () => void;
   activeComponentId: ComponentId | null;
   activePreset: BuildPreset;
+  selectedProducts: Record<ComponentId, InventoryComponent | null>;
+  compatibilityResults: CompatibilityResult[];
 }
 
 interface Message {
@@ -20,6 +23,8 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
   onClose,
   activeComponentId,
   activePreset,
+  selectedProducts,
+  compatibilityResults,
 }) => {
   const [messages, setMessages] = useState<Message[]>([
     {
@@ -43,6 +48,15 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
     setLoading(true);
 
     try {
+      const selectedBuildSummary = Object.entries(selectedProducts)
+        .filter(([, prod]) => Boolean(prod))
+        .map(([slot, prod]) => ({
+          slot,
+          name: prod!.name,
+          powerDrawWatts: prod!.powerDrawWatts,
+          referenceEdition: prod!.referenceEdition
+        }));
+
       const res = await fetch('/api/hardware-assistant', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -50,6 +64,8 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
           message: userMsg,
           activeComponent: activeComponentId,
           preset: activePreset,
+          selectedBuild: selectedBuildSummary,
+          compatibilityIssues: compatibilityResults.filter((r) => r.status !== 'compatible'),
         }),
       });
       const data = await res.json();

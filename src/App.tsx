@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ComponentId,
   ViewMode,
@@ -6,17 +6,49 @@ import {
   InventoryComponent
 } from './types';
 import { COMPONENTS_DATA } from './data/componentsData';
+import { COMPONENT_INVENTORY } from './data/inventoryData';
 import { PCScene } from './components/3d/PCScene';
 import { Header } from './components/ui/Header';
 import { ComponentSidePanel } from './components/ui/ComponentSidePanel';
+import { BuildSummaryPanel } from './components/ui/BuildSummaryPanel';
 import { ControlBar } from './components/ui/ControlBar';
 import { AIAssistantModal } from './components/ui/AIAssistantModal';
 import { playExplodedSound, playSelectSound } from './utils/audio';
-import {
-  validateCpuMotherboard,
-  validateRamMotherboard,
-  validatePowerSupply
-} from './utils/compatibility';
+import { evaluateBuildCompatibility } from './utils/compatibility';
+import { exportBuildToPdf } from './utils/pdfExport';
+
+const STORAGE_KEY = 'pcbuildlab_selected_products_v1';
+
+const EMPTY_BUILD: Record<ComponentId, InventoryComponent | null> = {
+  cpu: null,
+  gpu: null,
+  ram: null,
+  motherboard: null,
+  psu: null,
+  storage: null,
+  cooler: null
+};
+
+function loadSavedBuild(): Record<ComponentId, InventoryComponent | null> {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { ...EMPTY_BUILD };
+    const parsed = JSON.parse(raw) as Partial<Record<ComponentId, string | null>>;
+    const hydrated: Record<ComponentId, InventoryComponent | null> = { ...EMPTY_BUILD };
+    for (const slot of Object.keys(EMPTY_BUILD) as ComponentId[]) {
+      const savedId = parsed?.[slot];
+      if (savedId) {
+        hydrated[slot] =
+          COMPONENT_INVENTORY.find(
+            (item) => item.id === savedId && item.componentId === slot
+          ) || null;
+      }
+    }
+    return hydrated;
+  } catch {
+    return { ...EMPTY_BUILD };
+  }
+}
 
 export default function App() {
   const [selectedComponentId, setSelectedComponentId] = useState<ComponentId | null>(null);
@@ -28,19 +60,28 @@ export default function App() {
   const [explodedFactor, setExplodedFactor] = useState<number>(0);
   const [resetCameraTrigger, setResetCameraTrigger] = useState<number>(0);
   const [isAIAssistantOpen, setIsAIAssistantOpen] = useState<boolean>(false);
+  const [isSummaryOpen, setIsSummaryOpen] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
+  );
 
-  // Registro global de los productos seleccionados para cada componente
+  // Registro global de los productos seleccionados para cada componente (persistido en localStorage)
   const [selectedProducts, setSelectedProducts] = useState<
     Record<ComponentId, InventoryComponent | null>
-  >({
-    cpu: null,
-    gpu: null,
-    ram: null,
-    motherboard: null,
-    psu: null,
-    storage: null,
-    cooler: null
-  });
+  >(loadSavedBuild);
+
+  useEffect(() => {
+    try {
+      const serialized = Object.fromEntries(
+        Object.entries(selectedProducts).map(([slot, prod]) => [
+          slot,
+          prod?.id ?? null
+        ])
+      );
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(serialized));
+    } catch {
+      // Ignorar errores de cuota de almacenamiento
+    }
+  }, [selectedProducts]);
 
   // Guardar el producto elegido por el usuario
   const handleProductSelect = (product: InventoryComponent) => {
@@ -58,7 +99,12 @@ export default function App() {
     }));
   };
 
-  const hasSelectedProducts = Object.values(selectedProducts).some(Boolean);
+  const selectedCount = Object.values(selectedProducts).filter(Boolean).length;
+  const hasSelectedProducts = selectedCount > 0;
+  const totalWatts = Object.values(selectedProducts).reduce(
+    (sum, prod) => sum + (prod?.powerDrawWatts || 0),
+    0
+  );
 
   // Majear cambio de modo de vista
   const handleSetViewMode = (mode: ViewMode) => {
@@ -104,21 +150,26 @@ export default function App() {
     COMPONENTS_DATA.find((c) => c.id === selectedComponentId) || null;
 
   // Cálculo de compatibilidad global
-  const compatibilityResults = [
-    ...validateCpuMotherboard(selectedProducts.cpu ?? undefined, selectedProducts.motherboard ?? undefined),
-    ...validateRamMotherboard(selectedProducts.ram ?? undefined, selectedProducts.motherboard ?? undefined),
-    ...validatePowerSupply(
-      [
-        selectedProducts.cpu,
-        selectedProducts.gpu,
-        selectedProducts.ram,
-        selectedProducts.motherboard,
-        selectedProducts.storage,
-        selectedProducts.cooler
-      ],
-      selectedProducts.psu ?? undefined
-    )
-  ];
+  const compatibilityResults = evaluateBuildCompatibility(selectedProducts);
+
+  const handleExportPdf = async () => {
+    let sceneImageDataUrl: string | null = null;
+    try {
+      const canvas = document.querySelector('canvas');
+      if (canvas) {
+        sceneImageDataUrl = canvas.toDataURL('image/png');
+      }
+    } catch {
+      sceneImageDataUrl = null;
+    }
+
+    await exportBuildToPdf({
+      selectedProducts,
+      compatibilityResults,
+      totalWatts,
+      sceneImageDataUrl
+    });
+  };
 
   return (
     <div className="w-screen h-screen overflow-hidden cyber-grid font-sans relative select-none">
@@ -129,6 +180,9 @@ export default function App() {
         onToggleCase={() => setShowCase((prev) => !prev)}
         showLabels={showLabels}
         onToggleLabels={() => setShowLabels((prev) => !prev)}
+        isSummaryOpen={isSummaryOpen}
+        onToggleSummary={() => setIsSummaryOpen((prev) => !prev)}
+        selectedCount={selectedCount}
         onOpenAIAssistant={() => setIsAIAssistantOpen(true)}
         hasSelectedProducts={hasSelectedProducts}
         onResetCamera={() => {
@@ -139,15 +193,7 @@ export default function App() {
         }}
         onClearBuild={() => {
           setSelectedComponentId(null);
-          setSelectedProducts({
-            cpu: null,
-            gpu: null,
-            ram: null,
-            motherboard: null,
-            psu: null,
-            storage: null,
-            cooler: null
-          });
+          setSelectedProducts({ ...EMPTY_BUILD });
         }}
       />
 
@@ -165,6 +211,20 @@ export default function App() {
         hideLabels={!showLabels || isAIAssistantOpen}
         resetCameraTrigger={resetCameraTrigger}
         selectedProducts={selectedProducts}
+      />
+
+      <BuildSummaryPanel
+        isOpen={isSummaryOpen}
+        onClose={() => setIsSummaryOpen(false)}
+        selectedComponentId={selectedComponentId}
+        selectedProducts={selectedProducts}
+        compatibilityResults={compatibilityResults}
+        onSelectSlot={(id) => {
+          setSelectedComponentId(id);
+          playSelectSound();
+        }}
+        onRemoveProduct={handleProductRemove}
+        onExportPdf={handleExportPdf}
       />
 
       <ComponentSidePanel
@@ -188,6 +248,8 @@ export default function App() {
         onChangeExplodedFactor={handleExplodedFactorChange}
         selectedProducts={selectedProducts}
         compatibilityResults={compatibilityResults}
+        isSummaryOpen={isSummaryOpen}
+        onToggleSummary={() => setIsSummaryOpen((prev) => !prev)}
       />
 
       <AIAssistantModal
@@ -195,6 +257,8 @@ export default function App() {
         onClose={() => setIsAIAssistantOpen(false)}
         activeComponentId={selectedComponentId}
         activePreset={activePreset}
+        selectedProducts={selectedProducts}
+        compatibilityResults={compatibilityResults}
       />
     </div>
   );

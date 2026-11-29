@@ -98,17 +98,38 @@ app.post("/api/explain-component", async (req, res) => {
 // Ruta de API para consultas personalizadas sobre PC / asesor de IA
 app.post("/api/hardware-assistant", async (req, res) => {
   try {
-    const { message, activeComponent, preset } = req.body;
+    const { message, activeComponent, preset, selectedBuild = [], compatibilityIssues = [] } = req.body;
+
+    const buildText =
+      Array.isArray(selectedBuild) && selectedBuild.length > 0
+        ? selectedBuild.map((item: any) => `- ${item.slot.toUpperCase()}: ${item.name} (${item.powerDrawWatts}W)`).join("\n")
+        : "Ningún componente seleccionado aún.";
+
+    const issuesText =
+      Array.isArray(compatibilityIssues) && compatibilityIssues.length > 0
+        ? compatibilityIssues.map((issue: any) => `- [${issue.status.toUpperCase()}] ${issue.title}: ${issue.message}`).join("\n")
+        : "Sin incompatibilidades ni advertencias detectadas hasta el momento.";
 
     const ai = getGeminiClient();
     if (!ai) {
+      const offlineBuildNote =
+        Array.isArray(selectedBuild) && selectedBuild.length > 0
+          ? ` Tu ensamble actual tiene ${selectedBuild.length}/7 componentes seleccionados (${compatibilityIssues.length} alertas/conflictos detectados).`
+          : "";
       return res.json({
         success: true,
-        reply: `[Asistente de Hardware - Modo Sin Conexión] Para optimizar ${activeComponent || "tu sistema"}, asegúrate de combinar componentes equilibrados para evitar cuellos de botella. Verifica la configuración de memoria RAM en doble canal, un enrutamiento limpio de cables y una entrega de energía de alta eficiencia.`,
+        reply: `[Asistente de Hardware - Modo Sin Conexión]${offlineBuildNote} Para optimizar ${activeComponent || "tu sistema"}, verifica compatibilidad de socket, DDR4/DDR5, holgura física de RAM/GPU y un margen de al menos +20% en la fuente de poder.`,
       });
     }
 
-    const prompt = `Pregunta del usuario: "${message}"\nContexto: Actualmente enfocado en el componente "${activeComponent || "Equipo de PC Completo"}" en el perfil "${preset || "Equipo Gaming"}".`;
+    const prompt = `Pregunta del usuario: "${message}"
+Contexto: Actualmente enfocado en "${activeComponent || "Equipo de PC Completo"}" en el perfil "${preset || "gaming"}".
+
+Ensamble actual del usuario:
+${buildText}
+
+Alertas/Incompatibilidades actuales:
+${issuesText}`;
 
     try {
       const response = await ai.models.generateContent({

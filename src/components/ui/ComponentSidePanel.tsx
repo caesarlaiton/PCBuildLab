@@ -26,9 +26,8 @@ import { useInventory } from '../../hooks/useInventory';
 import { playSelectSound } from '../../utils/audio';
 
 import {
-  validateCpuMotherboard,
-  validateRamMotherboard,
-  validatePowerSupply
+  evaluateBuildCompatibility,
+  evaluateCandidateCompatibility
 } from '../../utils/compatibility';
 
 interface ComponentSidePanelProps {
@@ -67,33 +66,12 @@ export const ComponentSidePanel: React.FC<ComponentSidePanelProps> = ({
     ? selectedProducts[component.id]
     : null;
 
-  const cpuCompatibilityResults = validateCpuMotherboard(
-    selectedProducts.cpu ?? undefined,
-    selectedProducts.motherboard ?? undefined
-  );
-
-  const ramCompatibilityResults = validateRamMotherboard(
-    selectedProducts.ram ?? undefined,
-    selectedProducts.motherboard ?? undefined
-  );
-
-  const powerSupplyCompatibilityResults = validatePowerSupply(
-    [
-      selectedProducts.cpu,
-      selectedProducts.gpu,
-      selectedProducts.ram,
-      selectedProducts.motherboard,
-      selectedProducts.storage,
-      selectedProducts.cooler
-    ],
-    selectedProducts.psu ?? undefined
-  );
-
-  const compatibilityResults = [
-    ...cpuCompatibilityResults,
-    ...ramCompatibilityResults,
-    ...powerSupplyCompatibilityResults
-  ];
+  const allCompatibilityResults = evaluateBuildCompatibility(selectedProducts);
+  const compatibilityResults = currentProduct
+    ? allCompatibilityResults.filter((r) =>
+        r.components.includes(currentProduct.name)
+      )
+    : allCompatibilityResults;
 
   useEffect(() => {
     setCustomQuestion('');
@@ -268,27 +246,53 @@ export const ComponentSidePanel: React.FC<ComponentSidePanelProps> = ({
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    {availableProducts.map((product) => (
-                      <button
-                        key={product.id}
-                        type="button"
-                        onClick={() => handleProductChange(product)}
-                        className="w-full p-3 flex items-center gap-3 text-left bg-white border border-slate-200 hover:border-slate-500 hover:bg-slate-50 rounded-xl transition-all cursor-pointer"
-                      >
-                        <div className="p-2 bg-slate-100 rounded-lg">
-                          <Package className="w-4 h-4 text-slate-700" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-xs font-bold text-slate-900 truncate">
-                            {product.name}
-                          </p>
-                          <p className="text-[10px] text-slate-500 truncate">
-                            {product.subtitle}
-                          </p>
-                        </div>
-                        <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
-                      </button>
-                    ))}
+                    {availableProducts.map((product) => {
+                      const preview = evaluateCandidateCompatibility(selectedProducts, product);
+                      return (
+                        <button
+                          key={product.id}
+                          type="button"
+                          onClick={() => handleProductChange(product)}
+                          className="w-full p-2.5 flex items-center gap-3 text-left bg-white border border-slate-200 hover:border-slate-500 hover:bg-slate-50 rounded-xl transition-all cursor-pointer"
+                        >
+                          <div className="w-10 h-10 bg-slate-100 rounded-lg shrink-0 flex items-center justify-center overflow-hidden border border-slate-200">
+                            <img
+                              src={product.imageUrl}
+                              alt={product.name}
+                              className="w-full h-full object-contain p-0.5"
+                            />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5">
+                              <p className="text-xs font-bold text-slate-900 truncate">
+                                {product.name}
+                              </p>
+                            </div>
+                            <p className="text-[10px] text-slate-500 truncate">
+                              {product.subtitle}
+                            </p>
+                            {preview.status && (
+                              <span
+                                className={`inline-flex items-center gap-1 mt-1 px-1.5 py-0.5 rounded text-[9px] font-mono font-bold ${
+                                  preview.status === 'incompatible'
+                                    ? 'bg-red-50 text-red-700 border border-red-200'
+                                    : preview.status === 'warning'
+                                    ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                                    : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                }`}
+                              >
+                                {preview.status === 'incompatible'
+                                  ? 'Incompatible'
+                                  : preview.status === 'warning'
+                                  ? 'Advertencia'
+                                  : 'Compatible'}
+                              </span>
+                            )}
+                          </div>
+                          <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                        </button>
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -357,30 +361,52 @@ export const ComponentSidePanel: React.FC<ComponentSidePanelProps> = ({
                           Eliminar selección
                         </button>
                       </div>
-                      {availableProducts.map((product) => (
-                        <button
-                          key={product.id}
-                          type="button"
-                          onClick={() => handleProductChange(product)}
-                          className={`w-full p-3 flex items-center justify-between gap-2 text-left transition-colors border-b border-slate-100 last:border-0 ${
-                            currentProduct.id === product.id
-                              ? 'bg-slate-100'
-                              : 'hover:bg-slate-50'
-                          }`}
-                        >
-                          <div className="min-w-0">
-                            <p className="text-xs font-bold text-slate-900 truncate">
-                              {product.name}
-                            </p>
-                            <p className="text-[10px] text-slate-500 truncate">
-                              {product.subtitle}
-                            </p>
-                          </div>
-                          {currentProduct.id === product.id && (
-                            <CheckCircle2 className="w-4 h-4 text-slate-900 shrink-0" />
-                          )}
-                        </button>
-                      ))}
+                      {availableProducts.map((product) => {
+                        const preview = evaluateCandidateCompatibility(selectedProducts, product);
+                        return (
+                          <button
+                            key={product.id}
+                            type="button"
+                            onClick={() => handleProductChange(product)}
+                            className={`w-full p-3 flex items-center justify-between gap-2 text-left transition-colors border-b border-slate-100 last:border-0 ${
+                              currentProduct.id === product.id
+                                ? 'bg-slate-100'
+                                : 'hover:bg-slate-50'
+                            }`}
+                          >
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-bold text-slate-900 truncate">
+                                {product.name}
+                              </p>
+                              <p className="text-[10px] text-slate-500 truncate">
+                                {product.subtitle}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {preview.status && (
+                                <span
+                                  className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold ${
+                                    preview.status === 'incompatible'
+                                      ? 'bg-red-50 text-red-700 border border-red-200'
+                                      : preview.status === 'warning'
+                                      ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                                      : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                  }`}
+                                >
+                                  {preview.status === 'incompatible'
+                                    ? 'Incompatible'
+                                    : preview.status === 'warning'
+                                    ? 'Alerta'
+                                    : 'OK'}
+                                </span>
+                              )}
+                              {currentProduct.id === product.id && (
+                                <CheckCircle2 className="w-4 h-4 text-slate-900 shrink-0" />
+                              )}
+                            </div>
+                          </button>
+                        );
+                      })}
                     </div>
                   )}
                 </div>

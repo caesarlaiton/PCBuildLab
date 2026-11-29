@@ -10,6 +10,8 @@ interface ControlBarProps {
   onChangeExplodedFactor: (val: number) => void;
   selectedProducts: Record<ComponentId, InventoryComponent | null>;
   compatibilityResults: Array<{ status: 'compatible' | 'warning' | 'incompatible' }>;
+  isSummaryOpen: boolean;
+  onToggleSummary: () => void;
 }
 
 // Lista de componentes
@@ -30,6 +32,8 @@ export const ControlBar: React.FC<ControlBarProps> = ({
   onChangeExplodedFactor,
   selectedProducts,
   compatibilityResults,
+  isSummaryOpen,
+  onToggleSummary,
 }) => {
   // Cantidad de componentes elegidos sobre los 7 requeridos
   const selectedCount = Object.values(selectedProducts).filter(Boolean).length;
@@ -51,8 +55,18 @@ export const ControlBar: React.FC<ControlBarProps> = ({
         onPointerDown={(e) => e.stopPropagation()}
         className="pointer-events-auto flex items-center gap-2 glass-panel p-2 px-3 rounded-2xl border border-slate-300 shadow-lg overflow-x-auto max-w-full opacity-90 hover:opacity-100 transition-opacity"
       >
-        {/* Widget resumen de ensamblaje */}
-        <div className="flex items-center gap-2 pr-2 border-r border-slate-300 shrink-0">
+        {/* Widget resumen de ensamblaje (abre/cierra panel lateral de resumen) */}
+        <button
+          type="button"
+          onClick={() => {
+            playSelectSound();
+            onToggleSummary();
+          }}
+          title={isSummaryOpen ? 'Ocultar resumen del ensamble' : 'Ver resumen del ensamble'}
+          className={`flex items-center gap-2 pr-2.5 pl-1.5 py-1 rounded-xl border-r border-slate-300 shrink-0 transition-colors cursor-pointer ${
+            isSummaryOpen ? 'bg-slate-200/80' : 'hover:bg-slate-100'
+          }`}
+        >
           <div className="flex items-center gap-1">
             <span className="text-[10px] font-mono font-bold text-slate-500 uppercase">
               Build:
@@ -80,7 +94,7 @@ export const ControlBar: React.FC<ControlBarProps> = ({
               <CheckCircle2 className="w-3 h-3" /> OK
             </span>
           )}
-        </div>
+        </button>
 
         {/* Botones de slots con nombres cortos */}
         <div className="flex items-center gap-1 shrink-0">
