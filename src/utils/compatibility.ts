@@ -709,12 +709,26 @@ export function validatePowerSupply(
     psu.name
   ];
 
+  const hasCpu = components.some((c) => c.componentId === 'cpu');
+  const hasGpu = components.some((c) => c.componentId === 'gpu');
+
   if (totalConsumption > psuCapacity) {
     return [
       {
         status: 'incompatible',
         title: 'Potencia de la fuente insuficiente',
         message: `El consumo estimado es de ${Math.ceil(totalConsumption)} W, pero la fuente entrega ${psuCapacity} W. Necesitas una fuente de mayor capacidad.`,
+        components: componentNames
+      }
+    ];
+  }
+
+  if (!hasCpu || !hasGpu) {
+    return [
+      {
+        status: 'warning',
+        title: 'Potencia parcial suficiente (faltan piezas clave)',
+        message: `Con las piezas actuales el consumo estimado es de ${Math.ceil(totalConsumption)} W frente a ${psuCapacity} W disponibles, pero aún falta seleccionar ${!hasCpu && !hasGpu ? 'CPU y GPU' : !hasCpu ? 'CPU' : 'GPU'} para validar la carga real del sistema.`,
         components: componentNames
       }
     ];

@@ -3,6 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, ContactShadows, Sparkles, Environment, useProgress } from '@react-three/drei';
 import * as THREE from 'three';
 import { ComponentId, InventoryComponent } from '../../types';
+import { CompatibilityResult } from '../../utils/compatibility';
 import { COMPONENTS_DATA } from '../../data/componentsData';
 import { Motherboard3D } from './Motherboard3D';
 import { CPU3D } from './CPU3D';
@@ -24,6 +25,8 @@ interface PCSceneProps {
   onHoverComponent: (id: ComponentId | null) => void;
   hideLabels?: boolean;
   resetCameraTrigger?: number;
+  captureSceneRef?: React.MutableRefObject<(() => string | null) | null>;
+  compatibilityResults?: CompatibilityResult[];
   // Productos elegidos por el usuario, indexados por el tipo de componente.
   selectedProducts: Record<ComponentId, InventoryComponent | null>;
 }
@@ -145,12 +148,12 @@ const getComponentTransform = (
       };
     case 'gpu':
       return {
-        position: [moboX + 2.5, moboY - 0.2, moboZ + 0.0],
+        position: [moboX + 2.0 + 1.1 * explodedFactor, moboY - 0.2 - 0.3 * explodedFactor, moboZ + 0.8 * explodedFactor],
         rotation: [-Math.PI / 2, 0, Math.PI / 2],
       };
     case 'psu':
       return {
-        position: [moboX - 2.0, moboY, moboZ],
+        position: [moboX - 1.8 - 1.0 * explodedFactor, moboY - 0.2 * explodedFactor, moboZ],
         rotation: [0, 0, 0],
       };
     default:
@@ -250,6 +253,36 @@ const LoadingBridge: React.FC<{
   return null;
 };
 
+// Expone una captura limpia del ensamblaje completo desde la cámara general para el PDF
+const CaptureBridge: React.FC<{
+  captureRef?: React.MutableRefObject<(() => string | null) | null>;
+}> = ({ captureRef }) => {
+  const { gl, scene, camera } = useThree();
+
+  useEffect(() => {
+    if (!captureRef) return;
+    captureRef.current = () => {
+      try {
+        const overviewCam = (camera as THREE.PerspectiveCamera).clone();
+        overviewCam.position.set(4.8, 3.8, 5.5);
+        overviewCam.lookAt(0, 0, 0);
+        overviewCam.updateMatrixWorld();
+        gl.render(scene, overviewCam);
+        const dataUrl = gl.domElement.toDataURL('image/png');
+        gl.render(scene, camera);
+        return dataUrl;
+      } catch {
+        return null;
+      }
+    };
+    return () => {
+      captureRef.current = null;
+    };
+  }, [captureRef, gl, scene, camera]);
+
+  return null;
+};
+
 export const PCScene: React.FC<PCSceneProps> = (props) => {
   const controlsRef = useRef<any>(null);
 
@@ -336,6 +369,7 @@ export const PCScene: React.FC<PCSceneProps> = (props) => {
         }}
       >
         <LoadingBridge onProgressUpdate={handleProgressUpdate} />
+        <CaptureBridge captureRef={props.captureSceneRef} />
 
         <Suspense fallback={null}>
           <SceneReadyTracker onSceneMounted={handleSceneMounted} />
@@ -430,6 +464,18 @@ export const PCScene: React.FC<PCSceneProps> = (props) => {
             const isHovered = props.hoveredComponentId === comp.id;
             // Obtiene el producto actualmente elegido para que cada etiqueta pueda mostrar su nombre e imagen.
             const selectedProduct = props.selectedProducts[comp.id];
+            const productIssues = selectedProduct
+              ? (props.compatibilityResults || []).filter((r) =>
+                  r.components.includes(selectedProduct.name)
+                )
+              : [];
+            const compatibilityStatus = productIssues.some((r) => r.status === 'incompatible')
+              ? 'incompatible'
+              : productIssues.some((r) => r.status === 'warning')
+              ? 'warning'
+              : productIssues.length > 0
+              ? 'compatible'
+              : null;
 
             const labelPos: [number, number, number] = props.showCase
               ? comp.id === 'motherboard' ? [-0.8, 1.8, -0.6] :
@@ -516,6 +562,7 @@ export const PCScene: React.FC<PCSceneProps> = (props) => {
                   color={comp.color}
                   isSelected={isSelected}
                   isHovered={isHovered}
+                  compatibilityStatus={compatibilityStatus}
                   hidden={props.hideLabels}
                   position={labelPos}
                   onClick={() => props.onSelectComponent(comp.id)}

@@ -12,7 +12,8 @@ import {
   AlertCircle,
   ChevronDown,
   Package,
-  Trash2
+  Trash2,
+  Search
 } from 'lucide-react';
 
 import {
@@ -57,6 +58,12 @@ export const ComponentSidePanel: React.FC<ComponentSidePanelProps> = ({
   const [aiSource, setAiSource] = useState<'default' | 'gemini'>('default');
   const [imageError, setImageError] = useState<boolean>(false);
   const [selectorOpen, setSelectorOpen] = useState<boolean>(false);
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [onlyCompatible, setOnlyCompatible] = useState<boolean>(false);
+
+  const explanationCacheRef = React.useRef<
+    Map<string, { explanation: string; source: 'default' | 'gemini' }>
+  >(new Map());
 
   const { items: availableProducts, loading: loadingProducts } = useInventory(
     component?.id || null
@@ -76,6 +83,8 @@ export const ComponentSidePanel: React.FC<ComponentSidePanelProps> = ({
   useEffect(() => {
     setCustomQuestion('');
     setSelectorOpen(false);
+    setSearchQuery('');
+    setOnlyCompatible(false);
     setImageError(false);
     setExplanation('');
     setAiSource('default');
@@ -85,6 +94,16 @@ export const ComponentSidePanel: React.FC<ComponentSidePanelProps> = ({
     product: InventoryComponent,
     question?: string
   ) => {
+    const cacheKey = `${product.id}::${activePreset}`;
+    if (!question) {
+      const cached = explanationCacheRef.current.get(cacheKey);
+      if (cached) {
+        setExplanation(cached.explanation);
+        setAiSource(cached.source);
+        return;
+      }
+    }
+
     try {
       setLoadingAI(true);
 
@@ -96,6 +115,7 @@ export const ComponentSidePanel: React.FC<ComponentSidePanelProps> = ({
         body: JSON.stringify({
           componentId: product.componentId,
           componentName: product.name,
+          referenceEdition: product.referenceEdition,
           preset: activePreset,
           userQuestion: question,
           specifications: product.detailedSpecs
@@ -105,8 +125,15 @@ export const ComponentSidePanel: React.FC<ComponentSidePanelProps> = ({
       const data = await res.json();
 
       if (data.success && data.explanation) {
+        const resolvedSource = (data.source || 'gemini') as 'default' | 'gemini';
         setExplanation(data.explanation);
-        setAiSource(data.source || 'gemini');
+        setAiSource(resolvedSource);
+        if (!question) {
+          explanationCacheRef.current.set(cacheKey, {
+            explanation: data.explanation,
+            source: resolvedSource
+          });
+        }
       }
     } catch (error) {
       console.error('Error al obtener la explicación de Gemini:', error);
@@ -169,11 +196,29 @@ export const ComponentSidePanel: React.FC<ComponentSidePanelProps> = ({
 
   if (!component) return null;
 
+  const filteredProducts = availableProducts.filter((product) => {
+    const query = searchQuery.trim().toLowerCase();
+    const matchesQuery =
+      !query ||
+      product.name.toLowerCase().includes(query) ||
+      product.subtitle.toLowerCase().includes(query) ||
+      (product.referenceEdition || '').toLowerCase().includes(query);
+
+    if (!matchesQuery) return false;
+
+    if (onlyCompatible) {
+      const preview = evaluateCandidateCompatibility(selectedProducts, product);
+      if (preview.status === 'incompatible') return false;
+    }
+
+    return true;
+  });
+
   return (
     <div
       onClick={(e) => e.stopPropagation()}
       onPointerDown={(e) => e.stopPropagation()}
-      className="fixed inset-y-0 right-0 z-30 w-full sm:w-[380px] md:w-[420px] p-3 pointer-events-auto flex flex-col justify-between opacity-95 hover:opacity-100 transition-opacity duration-300"
+      className="fixed inset-y-0 right-0 z-30 w-full sm:w-[380px] md:w-[420px] p-3 pt-[74px] pb-[78px] pointer-events-auto flex flex-col justify-between opacity-95 hover:opacity-100 transition-opacity duration-300"
     >
       <div className="h-full glass-panel rounded-2xl flex flex-col overflow-hidden transition-all duration-300 shadow-2xl border border-slate-300/80">
         <div className="p-3 px-5 border-b border-slate-200 flex items-center justify-between bg-slate-50/90">
@@ -236,17 +281,57 @@ export const ComponentSidePanel: React.FC<ComponentSidePanelProps> = ({
               </div>
 
               <div className="w-full space-y-2">
-                <p className="text-[10px] font-mono uppercase tracking-widest font-bold text-slate-500 text-left">
-                  Productos disponibles ({availableProducts.length})
-                </p>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[10px] font-mono uppercase tracking-widest font-bold text-slate-500 text-left">
+                    Productos disponibles ({filteredProducts.length}/{availableProducts.length})
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setOnlyCompatible((prev) => !prev)}
+                    className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-bold border transition-colors cursor-pointer ${
+                      onlyCompatible
+                        ? 'bg-emerald-600 text-white border-emerald-600'
+                        : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'
+                    }`}
+                  >
+                    Solo compatibles
+                  </button>
+                </div>
+
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Buscar por marca, modelo o spec..."
+                    className="w-full bg-white border border-slate-200 rounded-xl pl-8 pr-3 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-slate-500"
+                  />
+                </div>
 
                 {loadingProducts ? (
                   <div className="py-4 flex items-center justify-center gap-2 text-xs font-mono text-slate-500">
                     <Loader2 className="w-4 h-4 animate-spin" /> Cargando catálogo...
                   </div>
+                ) : filteredProducts.length === 0 ? (
+                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-2">
+                    <p className="text-xs text-slate-500">
+                      No hay productos que coincidan con el filtro actual.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery('');
+                        setOnlyCompatible(false);
+                      }}
+                      className="text-[10px] font-mono font-bold text-slate-900 underline cursor-pointer"
+                    >
+                      Limpiar filtros
+                    </button>
+                  </div>
                 ) : (
                   <div className="space-y-2">
-                    {availableProducts.map((product) => {
+                    {filteredProducts.map((product) => {
                       const preview = evaluateCandidateCompatibility(selectedProducts, product);
                       return (
                         <button
@@ -347,21 +432,53 @@ export const ComponentSidePanel: React.FC<ComponentSidePanelProps> = ({
                   </button>
 
                   {selectorOpen && (
-                    <div className="absolute top-full left-0 right-0 mt-2 z-50 bg-white border border-slate-300 rounded-xl shadow-xl overflow-hidden max-h-64 overflow-y-auto">
-                      <div className="px-3 py-2 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-                        <p className="text-[10px] uppercase tracking-widest font-mono font-bold text-slate-500">
-                          Inventario disponible
-                        </p>
-                        <button
-                          type="button"
-                          onClick={handleProductClear}
-                          className="flex items-center gap-1 text-[10px] font-mono font-bold text-red-600 hover:text-red-700 cursor-pointer"
-                        >
-                          <Trash2 className="w-3 h-3" />
-                          Eliminar selección
-                        </button>
+                    <div className="absolute top-full left-0 right-0 mt-2 z-50 bg-white border border-slate-300 rounded-xl shadow-xl overflow-hidden max-h-72 flex flex-col">
+                      <div className="px-3 py-2 bg-slate-50 border-b border-slate-200 space-y-2 shrink-0">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-[10px] uppercase tracking-widest font-mono font-bold text-slate-500">
+                            Inventario ({filteredProducts.length}/{availableProducts.length})
+                          </p>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setOnlyCompatible((prev) => !prev)}
+                              className={`px-2 py-0.5 rounded-full text-[9px] font-mono font-bold border transition-colors cursor-pointer ${
+                                onlyCompatible
+                                  ? 'bg-emerald-600 text-white border-emerald-600'
+                                  : 'bg-white text-slate-600 border-slate-300 hover:bg-slate-100'
+                              }`}
+                            >
+                              Solo compatibles
+                            </button>
+                            <button
+                              type="button"
+                              onClick={handleProductClear}
+                              className="flex items-center gap-1 text-[10px] font-mono font-bold text-red-600 hover:text-red-700 cursor-pointer"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                              Eliminar
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="relative">
+                          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          <input
+                            type="text"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            placeholder="Filtrar productos..."
+                            className="w-full bg-white border border-slate-200 rounded-lg pl-7 pr-2.5 py-1 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-slate-500"
+                          />
+                        </div>
                       </div>
-                      {availableProducts.map((product) => {
+                      <div className="overflow-y-auto">
+                      {filteredProducts.length === 0 ? (
+                        <div className="p-4 text-center text-xs text-slate-500">
+                          Sin coincidencias para el filtro actual.
+                        </div>
+                      ) : (
+                        filteredProducts.map((product) => {
                         const preview = evaluateCandidateCompatibility(selectedProducts, product);
                         return (
                           <button
@@ -406,7 +523,9 @@ export const ComponentSidePanel: React.FC<ComponentSidePanelProps> = ({
                             </div>
                           </button>
                         );
-                      })}
+                      })
+                      )}
+                      </div>
                     </div>
                   )}
                 </div>
@@ -441,6 +560,11 @@ export const ComponentSidePanel: React.FC<ComponentSidePanelProps> = ({
                 <p className="text-xs text-slate-600 italic">
                   {currentProduct.subtitle}
                 </p>
+                {currentProduct.referenceEdition && (
+                  <p className="text-[11px] font-mono text-slate-500 mt-1">
+                    Ref: {currentProduct.referenceEdition}
+                  </p>
+                )}
               </div>
 
               <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between gap-3">

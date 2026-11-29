@@ -30,11 +30,16 @@ const getGeminiClient = () => {
 // Ruta de API para el análisis detallado de componentes
 app.post("/api/explain-component", async (req, res) => {
   try {
-    const { componentId, componentName, userQuestion, preset } = req.body;
+    const { componentId, componentName, userQuestion, preset, specifications, referenceEdition } = req.body;
 
     if (!componentName) {
       return res.status(400).json({ error: "Se requiere componentName" });
     }
+
+    const specsSummary =
+      Array.isArray(specifications) && specifications.length > 0
+        ? specifications.map((s: any) => `- ${s.label}: ${s.value}`).join("\n")
+        : "";
 
     const ai = getGeminiClient();
     if (!ai) {
@@ -45,7 +50,7 @@ app.post("/api/explain-component", async (req, res) => {
       });
     }
 
-    let prompt = `Proporciona un desglose experto, atractivo y claro del componente de PC: "${componentName}" en una configuración de PC tipo ${preset || "Gaming de Alta Gama y Estación de Trabajo"}.`;
+    let prompt = `Proporciona un desglose experto, atractivo y claro del componente de PC: "${componentName}"${referenceEdition ? ` (Edición de referencia: ${referenceEdition})` : ""} en una configuración de PC tipo ${preset || "Gaming de Alta Gama y Estación de Trabajo"}.${specsSummary ? `\n\nEspecificaciones técnicas registradas:\n${specsSummary}` : ""}`;
 
     if (userQuestion) {
       prompt += `\nPregunta específica del usuario: "${userQuestion}". Responde esta pregunta directamente en el contexto de este componente de PC.`;

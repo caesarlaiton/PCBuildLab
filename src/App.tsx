@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ComponentId,
   ViewMode,
@@ -63,6 +63,25 @@ export default function App() {
   const [isSummaryOpen, setIsSummaryOpen] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
   );
+  const captureSceneRef = useRef<(() => string | null) | null>(null);
+
+  // En pantallas < 1024px evita solapamiento entre resumen izquierdo y selector derecho
+  const handleSelectComponentSlot = (id: ComponentId | null) => {
+    setSelectedComponentId(id);
+    if (id && typeof window !== 'undefined' && window.innerWidth < 1024) {
+      setIsSummaryOpen(false);
+    }
+  };
+
+  const handleToggleSummary = () => {
+    setIsSummaryOpen((prev) => {
+      const next = !prev;
+      if (next && typeof window !== 'undefined' && window.innerWidth < 1024) {
+        setSelectedComponentId(null);
+      }
+      return next;
+    });
+  };
 
   // Registro global de los productos seleccionados para cada componente (persistido en localStorage)
   const [selectedProducts, setSelectedProducts] = useState<
@@ -135,7 +154,7 @@ export default function App() {
 
   const handleNavigateNext = () => {
     const nextIdx = (activeComponentIndex + 1) % COMPONENTS_DATA.length;
-    setSelectedComponentId(COMPONENTS_DATA[nextIdx].id);
+    handleSelectComponentSlot(COMPONENTS_DATA[nextIdx].id);
   };
 
   const handleNavigatePrev = () => {
@@ -143,7 +162,7 @@ export default function App() {
       (activeComponentIndex - 1 + COMPONENTS_DATA.length) %
       COMPONENTS_DATA.length;
 
-    setSelectedComponentId(COMPONENTS_DATA[prevIdx].id);
+    handleSelectComponentSlot(COMPONENTS_DATA[prevIdx].id);
   };
 
   const activeComponentData =
@@ -155,9 +174,13 @@ export default function App() {
   const handleExportPdf = async () => {
     let sceneImageDataUrl: string | null = null;
     try {
-      const canvas = document.querySelector('canvas');
-      if (canvas) {
-        sceneImageDataUrl = canvas.toDataURL('image/png');
+      if (captureSceneRef.current) {
+        sceneImageDataUrl = captureSceneRef.current();
+      } else {
+        const canvas = document.querySelector('canvas');
+        if (canvas) {
+          sceneImageDataUrl = canvas.toDataURL('image/png');
+        }
       }
     } catch {
       sceneImageDataUrl = null;
@@ -181,7 +204,7 @@ export default function App() {
         showLabels={showLabels}
         onToggleLabels={() => setShowLabels((prev) => !prev)}
         isSummaryOpen={isSummaryOpen}
-        onToggleSummary={() => setIsSummaryOpen((prev) => !prev)}
+        onToggleSummary={handleToggleSummary}
         selectedCount={selectedCount}
         onOpenAIAssistant={() => setIsAIAssistantOpen(true)}
         hasSelectedProducts={hasSelectedProducts}
@@ -201,7 +224,7 @@ export default function App() {
       <PCScene
         selectedComponentId={selectedComponentId}
         onSelectComponent={(id) => {
-          setSelectedComponentId(id);
+          handleSelectComponentSlot(id);
           if (id) playSelectSound();
         }}
         explodedFactor={explodedFactor}
@@ -210,6 +233,8 @@ export default function App() {
         onHoverComponent={setHoveredComponentId}
         hideLabels={!showLabels || isAIAssistantOpen}
         resetCameraTrigger={resetCameraTrigger}
+        captureSceneRef={captureSceneRef}
+        compatibilityResults={compatibilityResults}
         selectedProducts={selectedProducts}
       />
 
@@ -220,7 +245,7 @@ export default function App() {
         selectedProducts={selectedProducts}
         compatibilityResults={compatibilityResults}
         onSelectSlot={(id) => {
-          setSelectedComponentId(id);
+          handleSelectComponentSlot(id);
           playSelectSound();
         }}
         onRemoveProduct={handleProductRemove}
@@ -241,7 +266,7 @@ export default function App() {
       <ControlBar
         selectedComponentId={selectedComponentId}
         onSelectComponent={(id) => {
-          setSelectedComponentId(id);
+          handleSelectComponentSlot(id);
           playSelectSound();
         }}
         explodedFactor={explodedFactor}
@@ -249,7 +274,7 @@ export default function App() {
         selectedProducts={selectedProducts}
         compatibilityResults={compatibilityResults}
         isSummaryOpen={isSummaryOpen}
-        onToggleSummary={() => setIsSummaryOpen((prev) => !prev)}
+        onToggleSummary={handleToggleSummary}
       />
 
       <AIAssistantModal

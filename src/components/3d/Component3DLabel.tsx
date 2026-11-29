@@ -13,6 +13,7 @@ interface Component3DLabelProps {
   color: string;
   isSelected: boolean;
   isHovered: boolean;
+  compatibilityStatus?: 'compatible' | 'warning' | 'incompatible' | null;
   hidden?: boolean;
   position: [number, number, number];
   onClick: (e?: any) => void;
@@ -27,6 +28,7 @@ export const Component3DLabel: React.FC<Component3DLabelProps> = ({
   color,
   isSelected,
   isHovered,
+  compatibilityStatus = null,
   hidden = false,
   position,
   onClick,
@@ -98,6 +100,22 @@ export const Component3DLabel: React.FC<Component3DLabelProps> = ({
                 {isSelected && (
                   <span className="text-[8px] bg-white text-black px-1.5 py-0.5 rounded font-black uppercase tracking-wider">
                     INSPECCIONANDO
+                  </span>
+                )}
+                {compatibilityStatus === 'incompatible' && (
+                  <span
+                    title="Componente con incompatibilidad"
+                    className="text-[8px] bg-red-600 text-white px-1.5 py-0.5 rounded font-black uppercase tracking-wider"
+                  >
+                    ERROR
+                  </span>
+                )}
+                {compatibilityStatus === 'warning' && (
+                  <span
+                    title="Componente con advertencia"
+                    className="text-[8px] bg-amber-500 text-white px-1.5 py-0.5 rounded font-black uppercase tracking-wider"
+                  >
+                    ALERTA
                   </span>
                 )}
               </div>
