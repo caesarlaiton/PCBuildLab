@@ -1,5 +1,11 @@
 
-import type { InventoryComponent } from '../types';
+import type {
+  CpuCompatibilitySpecs,
+  InventoryComponent,
+  MotherboardCompatibilitySpecs,
+  PsuCompatibilitySpecs,
+  RamCompatibilitySpecs
+} from '../types';
 
 // ==========================================
 // TIPOS DE RESULTADOS
@@ -42,8 +48,12 @@ export function validateCpuMotherboard(
     return [];
   }
 
-  const cpuSocket = getSpec(cpu, 'Socket');
-  const motherboardSocket = getSpec(motherboard, 'Socket');
+  const cpuSocket =
+    (cpu.compatibilitySpecs as CpuCompatibilitySpecs | undefined)?.socket ||
+    getSpec(cpu, 'Socket');
+  const motherboardSocket =
+    (motherboard.compatibilitySpecs as MotherboardCompatibilitySpecs | undefined)?.socket ||
+    getSpec(motherboard, 'Socket');
 
   if (!cpuSocket || !motherboardSocket) {
     return [
@@ -90,8 +100,12 @@ export function validateRamMotherboard(
     return [];
   }
 
-  const ramType = getSpec(ram, 'Tipo');
-  const motherboardMemory = getSpec(motherboard, 'Memoria');
+  const ramType =
+    (ram.compatibilitySpecs as RamCompatibilitySpecs | undefined)?.memoryType ||
+    getSpec(ram, 'Tipo');
+  const motherboardMemory =
+    (motherboard.compatibilitySpecs as MotherboardCompatibilitySpecs | undefined)?.memoryType ||
+    getSpec(motherboard, 'Memoria');
 
   if (!ramType || !motherboardMemory) {
     return [
@@ -136,6 +150,12 @@ export function validateRamMotherboard(
 function getPowerSupplyCapacity(
   psu: InventoryComponent
 ): number | undefined {
+  const structuredCapacity = (psu.compatibilitySpecs as PsuCompatibilitySpecs | undefined)
+    ?.capacityWatts;
+  if (structuredCapacity && structuredCapacity > 0) {
+    return structuredCapacity;
+  }
+
   const possibleLabels = [
     'Potencia',
     'Potencia nominal',
