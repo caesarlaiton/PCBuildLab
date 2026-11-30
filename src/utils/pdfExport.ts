@@ -16,7 +16,9 @@ const SLOT_ORDER: { id: ComponentId; label: string }[] = [
   { id: 'gpu', label: 'Tarjeta Gráfica (GPU)' },
   { id: 'storage', label: 'Almacenamiento (SSD)' },
   { id: 'cooler', label: 'Refrigeración (Cooler)' },
-  { id: 'psu', label: 'Fuente de Poder (PSU)' }
+  { id: 'psu', label: 'Fuente de Poder (PSU)' },
+  { id: 'case', label: 'Gabinete (Case)' },
+  { id: 'fans', label: 'Ventiladores (Fans)' }
 ];
 
 interface LoadedImageInfo {
@@ -122,7 +124,7 @@ export async function exportBuildToPdf({
   });
   doc.setFontSize(8.5);
   doc.text(`Generado: ${nowStr}`, pageWidth - margin, 12, { align: 'right' });
-  doc.text(`Piezas: ${selectedEntries.length}/7`, pageWidth - margin, 18.5, { align: 'right' });
+  doc.text(`Piezas: ${selectedEntries.length}/${SLOT_ORDER.length}`, pageWidth - margin, 18.5, { align: 'right' });
 
   let cursorY = 35;
 
@@ -144,7 +146,7 @@ export async function exportBuildToPdf({
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
   doc.setTextColor(51, 65, 85);
-  doc.text(`Componentes seleccionados: ${selectedEntries.length} de 7`, margin + 4, cursorY + 13.5);
+  doc.text(`Componentes seleccionados: ${selectedEntries.length} de ${SLOT_ORDER.length}`, margin + 4, cursorY + 13.5);
   doc.text(`Consumo estimado total: ${totalWatts} W`, margin + 4, cursorY + 19);
 
   if (psuCapacity) {
@@ -263,6 +265,13 @@ export async function exportBuildToPdf({
         w,
         h
       );
+    } else {
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(6.5);
+      doc.setTextColor(148, 163, 184);
+      doc.text('Sin imagen', thumbX + thumbSize / 2, thumbY + thumbSize / 2 + 1, {
+        align: 'center'
+      });
     }
 
     // Datos textuales a la derecha de la imagen
@@ -275,7 +284,12 @@ export async function exportBuildToPdf({
     doc.text(slot.label.toUpperCase(), textX, cursorY + 5.2);
 
     // Consumo en Watts arriba a la derecha de la tarjeta
-    const wattText = product.componentId === 'psu' ? 'Fuente' : `${product.powerDrawWatts} W`;
+    const wattText =
+      product.componentId === 'psu'
+        ? 'Fuente'
+        : product.componentId === 'case'
+        ? 'Gabinete'
+        : `${product.powerDrawWatts} W`;
     doc.text(wattText, margin + contentWidth - 4, cursorY + 5.2, { align: 'right' });
 
     doc.setFont('helvetica', 'bold');

@@ -26,7 +26,9 @@ const EMPTY_BUILD: Record<ComponentId, InventoryComponent | null> = {
   motherboard: null,
   psu: null,
   storage: null,
-  cooler: null
+  cooler: null,
+  case: null,
+  fans: null
 };
 
 function loadSavedBuild(): Record<ComponentId, InventoryComponent | null> {

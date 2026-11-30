@@ -1,7 +1,9 @@
 import type {
+  CaseCompatibilitySpecs,
   ComponentId,
   CoolerCompatibilitySpecs,
   CpuCompatibilitySpecs,
+  FansCompatibilitySpecs,
   GpuCompatibilitySpecs,
   InventoryComponent,
   MotherboardCompatibilitySpecs,
@@ -81,6 +83,14 @@ function asCoolerSpecs(c: InventoryComponent | undefined): CoolerCompatibilitySp
 
 function asPsuSpecs(c: InventoryComponent | undefined): PsuCompatibilitySpecs | undefined {
   return c?.componentId === 'psu' ? (c.compatibilitySpecs as PsuCompatibilitySpecs) : undefined;
+}
+
+function asCaseSpecs(c: InventoryComponent | undefined): CaseCompatibilitySpecs | undefined {
+  return c?.componentId === 'case' ? (c.compatibilitySpecs as CaseCompatibilitySpecs) : undefined;
+}
+
+function asFansSpecs(c: InventoryComponent | undefined): FansCompatibilitySpecs | undefined {
+  return c?.componentId === 'fans' ? (c.compatibilitySpecs as FansCompatibilitySpecs) : undefined;
 }
 
 // ==========================================
@@ -547,7 +557,7 @@ export function validatePsuMotherboard(
 }
 
 // ==========================================
-// VALIDAR DIMENSIONES CONTRA CHASIS 3D
+// VALIDAR DIMENSIONES CONTRA GABINETE (O REFERENCIA 3D)
 // ==========================================
 
 export function validateCaseConstraints(
@@ -555,75 +565,278 @@ export function validateCaseConstraints(
 ): CompatibilityResult[] {
   const results: CompatibilityResult[] = [];
 
+  const caseItem = selectedProducts.case ?? undefined;
+  const caseSpecs = asCaseSpecs(caseItem);
+
+  const limits = caseSpecs
+    ? {
+        name: caseItem!.name,
+        supportedFormFactors: caseSpecs.supportedFormFactors as readonly string[],
+        maxGpuLengthMm: caseSpecs.maxGpuLengthMm,
+        maxAirCoolerHeightMm: caseSpecs.maxAirCoolerHeightMm,
+        supportedRadiatorSizesMm: caseSpecs.supportedRadiatorSizesMm,
+        maxRadiatorThicknessMm: caseSpecs.maxRadiatorThicknessMm,
+        maxPsuLengthMm: caseSpecs.maxPsuLengthMm,
+        supportedPsuFormFactors: caseSpecs.supportedPsuFormFactors as readonly string[]
+      }
+    : {
+        name: CASE_REFERENCE_LIMITS.name,
+        supportedFormFactors: CASE_REFERENCE_LIMITS.supportedFormFactors as readonly string[],
+        maxGpuLengthMm: CASE_REFERENCE_LIMITS.maxGpuLengthMm,
+        maxAirCoolerHeightMm: CASE_REFERENCE_LIMITS.maxAirCoolerHeightMm,
+        supportedRadiatorSizesMm: CASE_REFERENCE_LIMITS.supportedRadiatorSizesMm,
+        maxRadiatorThicknessMm: CASE_REFERENCE_LIMITS.recommendedTopRadiatorThicknessMm,
+        maxPsuLengthMm: CASE_REFERENCE_LIMITS.maxPsuLengthMm,
+        supportedPsuFormFactors: ['ATX', 'SFX', 'SFX-L'] as readonly string[]
+      };
+
+  const motherboard = selectedProducts.motherboard ?? undefined;
+  const moboSpecs = asMoboSpecs(motherboard);
+  if (caseItem && caseSpecs && motherboard && moboSpecs) {
+    if (!limits.supportedFormFactors.includes(moboSpecs.formFactor)) {
+      results.push({
+        status: 'incompatible',
+        title: 'Formato de placa base incompatible con el gabinete',
+        message: `${motherboard.name} es formato ${moboSpecs.formFactor}, pero ${caseItem.name} solo admite ${limits.supportedFormFactors.join(', ')}.`,
+        components: [caseItem.name, motherboard.name]
+      });
+    } else {
+      results.push({
+        status: 'compatible',
+        title: 'Formato de placa base compatible con el gabinete',
+        message: `${caseItem.name} soporta placas ${moboSpecs.formFactor} como ${motherboard.name}.`,
+        components: [caseItem.name, motherboard.name]
+      });
+    }
+  }
+
   const gpu = selectedProducts.gpu ?? undefined;
   const gpuSpecs = asGpuSpecs(gpu);
-  if (gpu && gpuSpecs && gpuSpecs.lengthMm > CASE_REFERENCE_LIMITS.maxGpuLengthMm) {
-    results.push({
-      status: 'incompatible',
-      title: 'GPU excede el largo del chasis',
-      message: `${gpu.name} mide ${gpuSpecs.lengthMm} mm y supera el máximo de ${CASE_REFERENCE_LIMITS.maxGpuLengthMm} mm del chasis de referencia.`,
-      components: [gpu.name]
-    });
+  if (gpu && gpuSpecs) {
+    if (gpuSpecs.lengthMm > limits.maxGpuLengthMm) {
+      results.push({
+        status: 'incompatible',
+        title: 'GPU excede el largo máximo del gabinete',
+        message: `${gpu.name} mide ${gpuSpecs.lengthMm} mm y supera el máximo de ${limits.maxGpuLengthMm} mm de ${limits.name}.`,
+        components: caseItem ? [caseItem.name, gpu.name] : [gpu.name]
+      });
+    } else if (caseItem) {
+      results.push({
+        status: 'compatible',
+        title: 'Largo de GPU compatible con el gabinete',
+        message: `${gpu.name} (${gpuSpecs.lengthMm} mm) cabe dentro de los ${limits.maxGpuLengthMm} mm disponibles en ${caseItem.name}.`,
+        components: [caseItem.name, gpu.name]
+      });
+    }
   }
 
   const cooler = selectedProducts.cooler ?? undefined;
   const coolerSpecs = asCoolerSpecs(cooler);
   if (cooler && coolerSpecs) {
-    if (
-      coolerSpecs.coolingType === 'Air' &&
-      coolerSpecs.heightMm !== null &&
-      coolerSpecs.heightMm > CASE_REFERENCE_LIMITS.maxAirCoolerHeightMm
-    ) {
-      results.push({
-        status: 'incompatible',
-        title: 'Disipador demasiado alto para el chasis',
-        message: `${cooler.name} mide ${coolerSpecs.heightMm} mm y excede los ${CASE_REFERENCE_LIMITS.maxAirCoolerHeightMm} mm disponibles.`,
-        components: [cooler.name]
-      });
+    if (coolerSpecs.coolingType === 'Air' && coolerSpecs.heightMm !== null) {
+      if (coolerSpecs.heightMm > limits.maxAirCoolerHeightMm) {
+        results.push({
+          status: 'incompatible',
+          title: 'Disipador de aire demasiado alto para el gabinete',
+          message: `${cooler.name} mide ${coolerSpecs.heightMm} mm y excede los ${limits.maxAirCoolerHeightMm} mm admitidos por ${limits.name}.`,
+          components: caseItem ? [caseItem.name, cooler.name] : [cooler.name]
+        });
+      } else if (caseItem) {
+        results.push({
+          status: 'compatible',
+          title: 'Altura de disipador compatible con el gabinete',
+          message: `${cooler.name} (${coolerSpecs.heightMm} mm) entra dentro del límite de ${limits.maxAirCoolerHeightMm} mm de ${caseItem.name}.`,
+          components: [caseItem.name, cooler.name]
+        });
+      }
     }
 
-    if (
-      coolerSpecs.coolingType === 'AIO' &&
-      coolerSpecs.radiatorSizeMm !== null &&
-      !CASE_REFERENCE_LIMITS.supportedRadiatorSizesMm.includes(coolerSpecs.radiatorSizeMm)
-    ) {
-      results.push({
-        status: 'incompatible',
-        title: 'Radiador AIO no soportado por el chasis',
-        message: `El radiador de ${coolerSpecs.radiatorSizeMm} mm de ${cooler.name} no es compatible con los soportes (${CASE_REFERENCE_LIMITS.supportedRadiatorSizesMm.join(', ')} mm).`,
-        components: [cooler.name]
-      });
-    } else if (
-      coolerSpecs.coolingType === 'AIO' &&
-      coolerSpecs.radiatorThicknessMm !== null &&
-      coolerSpecs.radiatorThicknessMm > CASE_REFERENCE_LIMITS.recommendedTopRadiatorThicknessMm
-    ) {
-      results.push({
-        status: 'warning',
-        title: 'Radiador extragrueso: verificar holgura superior',
-        message: `${cooler.name} posee un radiador de ${coolerSpecs.radiatorThicknessMm} mm de grosor; verifica la distancia superior respecto a los disipadores VRM de la placa base.`,
-        components: [cooler.name]
-      });
+    if (coolerSpecs.coolingType === 'AIO' && coolerSpecs.radiatorSizeMm !== null) {
+      if (!limits.supportedRadiatorSizesMm.includes(coolerSpecs.radiatorSizeMm)) {
+        results.push({
+          status: 'incompatible',
+          title: 'Radiador AIO no soportado por el gabinete',
+          message: `El radiador de ${coolerSpecs.radiatorSizeMm} mm de ${cooler.name} no cabe en ${limits.name} (soporta ${limits.supportedRadiatorSizesMm.join(', ')} mm).`,
+          components: caseItem ? [caseItem.name, cooler.name] : [cooler.name]
+        });
+      } else if (
+        coolerSpecs.radiatorThicknessMm !== null &&
+        coolerSpecs.radiatorThicknessMm > limits.maxRadiatorThicknessMm
+      ) {
+        results.push({
+          status: caseItem ? 'incompatible' : 'warning',
+          title: caseItem
+            ? 'Grosor de radiador excede el soporte del gabinete'
+            : 'Radiador extragrueso: verificar holgura superior',
+          message: `${cooler.name} tiene un radiador de ${coolerSpecs.radiatorThicknessMm} mm, por encima de los ${limits.maxRadiatorThicknessMm} mm máximos recomendados en ${limits.name}.`,
+          components: caseItem ? [caseItem.name, cooler.name] : [cooler.name]
+        });
+      } else if (caseItem) {
+        results.push({
+          status: 'compatible',
+          title: 'Radiador AIO compatible con el gabinete',
+          message: `${caseItem.name} admite radiadores de ${coolerSpecs.radiatorSizeMm} mm (grosor ${coolerSpecs.radiatorThicknessMm ?? 27} mm <= ${limits.maxRadiatorThicknessMm} mm).`,
+          components: [caseItem.name, cooler.name]
+        });
+      }
     }
   }
 
   const psu = selectedProducts.psu ?? undefined;
   const psuSpecs = asPsuSpecs(psu);
   if (psu && psuSpecs) {
-    if (psuSpecs.lengthMm > CASE_REFERENCE_LIMITS.maxPsuLengthMm) {
+    if (!limits.supportedPsuFormFactors.includes(psuSpecs.formFactor)) {
       results.push({
         status: 'incompatible',
-        title: 'Fuente de poder demasiado larga',
-        message: `${psu.name} mide ${psuSpecs.lengthMm} mm y supera el espacio máximo de ${CASE_REFERENCE_LIMITS.maxPsuLengthMm} mm.`,
-        components: [psu.name]
+        title: 'Formato de PSU incompatible con el gabinete',
+        message: `${psu.name} es formato ${psuSpecs.formFactor}, pero ${limits.name} admite ${limits.supportedPsuFormFactors.join(', ')}.`,
+        components: caseItem ? [caseItem.name, psu.name] : [psu.name]
+      });
+    } else if (psuSpecs.lengthMm > limits.maxPsuLengthMm) {
+      results.push({
+        status: 'incompatible',
+        title: 'Fuente de poder demasiado larga para el gabinete',
+        message: `${psu.name} mide ${psuSpecs.lengthMm} mm y supera el espacio máximo de ${limits.maxPsuLengthMm} mm de ${limits.name}.`,
+        components: caseItem ? [caseItem.name, psu.name] : [psu.name]
+      });
+    } else if (caseItem) {
+      results.push({
+        status: 'compatible',
+        title: 'Dimensiones de PSU compatibles con el gabinete',
+        message: `${psu.name} (${psuSpecs.lengthMm} mm) cabe dentro del límite de ${limits.maxPsuLengthMm} mm de ${caseItem.name}.`,
+        components: [caseItem.name, psu.name]
       });
     } else if (psuSpecs.lengthMm >= 200) {
       results.push({
         status: 'warning',
         title: 'Fuente de largo extendido',
-        message: `${psu.name} mide ${psuSpecs.lengthMm} mm; confirma suficiente margen en la cámara trasera del gabinete para el doblado de cables modulares.`,
+        message: `${psu.name} mide ${psuSpecs.lengthMm} mm; confirma suficiente margen en la cámara trasera del gabinete para los cables modulares.`,
         components: [psu.name]
       });
+    }
+  }
+
+  const storage = selectedProducts.storage ?? undefined;
+  const storageSpecs = asStorageSpecs(storage);
+  if (caseItem && caseSpecs && storage && storageSpecs && storageSpecs.formFactor === '2.5"') {
+    if (caseSpecs.driveBays25Count < 1) {
+      results.push({
+        status: 'incompatible',
+        title: 'Sin bahías de 2.5" disponibles en el gabinete',
+        message: `${storage.name} requiere una bahía de 2.5", pero ${caseItem.name} no reporta bahías dedicadas.`,
+        components: [caseItem.name, storage.name]
+      });
+    } else {
+      results.push({
+        status: 'compatible',
+        title: 'Bahía de 2.5" disponible en el gabinete',
+        message: `${caseItem.name} cuenta con ${caseSpecs.driveBays25Count} bahías de 2.5" para instalar ${storage.name}.`,
+        components: [caseItem.name, storage.name]
+      });
+    }
+  }
+
+  if (caseItem && caseSpecs && caseSpecs.includedFansCount === 0 && !selectedProducts.fans) {
+    results.push({
+      status: 'warning',
+      title: 'Gabinete sin ventiladores incluidos',
+      message: `${caseItem.name} no incluye ventiladores de fábrica. Se recomienda agregar un kit de ventiladores para asegurar el flujo de aire.`,
+      components: [caseItem.name]
+    });
+  }
+
+  return results;
+}
+
+// ==========================================
+// VALIDAR KIT DE VENTILADORES
+// ==========================================
+
+export function validateFansCompatibility(
+  fans: InventoryComponent | undefined,
+  caseItem: InventoryComponent | undefined,
+  cooler: InventoryComponent | undefined,
+  psu: InventoryComponent | undefined
+): CompatibilityResult[] {
+  if (!fans) return [];
+
+  const fansSpecs = asFansSpecs(fans);
+  if (!fansSpecs) return [];
+
+  const results: CompatibilityResult[] = [];
+
+  if (caseItem) {
+    const caseSpecs = asCaseSpecs(caseItem);
+    if (caseSpecs) {
+      const maxSlotsForSize =
+        fansSpecs.fanSizeMm === 120 ? caseSpecs.maxFans120Count : caseSpecs.maxFans140Count;
+
+      if (maxSlotsForSize <= 0) {
+        results.push({
+          status: 'incompatible',
+          title: 'Tamaño de ventiladores no soportado por el gabinete',
+          message: `${caseItem.name} no dispone de anclajes para ventiladores de ${fansSpecs.fanSizeMm} mm.`,
+          components: [fans.name, caseItem.name]
+        });
+      } else if (fansSpecs.quantity > maxSlotsForSize) {
+        results.push({
+          status: 'incompatible',
+          title: 'El kit excede la capacidad de ventiladores del gabinete',
+          message: `El kit incluye ${fansSpecs.quantity} ventiladores de ${fansSpecs.fanSizeMm} mm, pero ${caseItem.name} admite máximo ${maxSlotsForSize}.`,
+          components: [fans.name, caseItem.name]
+        });
+      } else {
+        const coolerSpecs = asCoolerSpecs(cooler);
+        const radiatorOccupied120 =
+          coolerSpecs?.coolingType === 'AIO' && coolerSpecs.radiatorSizeMm
+            ? coolerSpecs.radiatorSizeMm === 360
+              ? 3
+              : coolerSpecs.radiatorSizeMm === 240
+              ? 2
+              : 0
+            : 0;
+
+        if (
+          fansSpecs.fanSizeMm === 120 &&
+          radiatorOccupied120 > 0 &&
+          fansSpecs.quantity + radiatorOccupied120 > caseSpecs.maxFans120Count
+        ) {
+          results.push({
+            status: 'warning',
+            title: 'Espacio ajustado entre kit de ventiladores y radiador AIO',
+            message: `${caseItem.name} admite hasta ${caseSpecs.maxFans120Count} ventiladores de 120 mm en total; entre el radiador de ${coolerSpecs!.radiatorSizeMm} mm (${radiatorOccupied120} espacios) y este kit (${fansSpecs.quantity}) se excede el total y alguno quedará sin instalar o de repuesto.`,
+            components: cooler ? [fans.name, caseItem.name, cooler.name] : [fans.name, caseItem.name]
+          });
+        } else {
+          results.push({
+            status: 'compatible',
+            title: 'Ventiladores compatibles con el gabinete',
+            message: `${caseItem.name} admite hasta ${maxSlotsForSize} ventiladores de ${fansSpecs.fanSizeMm} mm (kit de ${fansSpecs.quantity} unidad${fansSpecs.quantity > 1 ? 'es' : ''}).`,
+            components: [fans.name, caseItem.name]
+          });
+        }
+      }
+    }
+  }
+
+  if (fansSpecs.includesController && psu) {
+    const psuSpecs = asPsuSpecs(psu);
+    if (psuSpecs) {
+      if (psuSpecs.sataPowerCount < 1) {
+        results.push({
+          status: 'warning',
+          title: 'Verificar alimentación SATA del controlador RGB/PWM',
+          message: `El controlador incluido en ${fans.name} requiere 1 conector de alimentación SATA desde ${psu.name}.`,
+          components: [fans.name, psu.name]
+        });
+      } else {
+        results.push({
+          status: 'compatible',
+          title: 'Alimentación del controlador de ventiladores cubierta',
+          message: `${psu.name} dispone de ${psuSpecs.sataPowerCount} conectores SATA para alimentar el controlador incluido de ${fans.name}.`,
+          components: [fans.name, psu.name]
+        });
+      }
     }
   }
 
@@ -775,6 +988,8 @@ export function evaluateBuildCompatibility(
   const psu = selectedProducts.psu ?? undefined;
   const storage = selectedProducts.storage ?? undefined;
   const cooler = selectedProducts.cooler ?? undefined;
+  const caseItem = selectedProducts.case ?? undefined;
+  const fans = selectedProducts.fans ?? undefined;
 
   const results: CompatibilityResult[] = [
     ...validateCpuMotherboard(cpu, motherboard),
@@ -786,7 +1001,8 @@ export function evaluateBuildCompatibility(
     ...validateGpuCompatibility(gpu, motherboard, psu),
     ...validatePsuMotherboard(psu, motherboard),
     ...validateCaseConstraints(selectedProducts),
-    ...validatePowerSupply([cpu, gpu, ram, motherboard, storage, cooler], psu)
+    ...validateFansCompatibility(fans, caseItem, cooler, psu),
+    ...validatePowerSupply([cpu, gpu, ram, motherboard, storage, cooler, caseItem, fans], psu)
   ];
 
   return results.sort(

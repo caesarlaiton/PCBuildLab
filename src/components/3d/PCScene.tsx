@@ -40,6 +40,8 @@ const COMPONENT_SHORT_NAMES: Record<ComponentId, string> = {
   psu: 'PSU',
   storage: 'SSD',
   cooler: 'AIO',
+  case: 'CASE',
+  fans: 'FANS',
 };
 
 // Cálculo de transformación espacial para cada componente en modo explosionado
@@ -109,6 +111,16 @@ const getComponentTransform = (
             -0.80 - 0.4 * explodedFactor,
             moboZ - 0.20 - 1.0 * explodedFactor
           ],
+          rotation: [0, 0, 0],
+        };
+      case 'case':
+        return {
+          position: [0, 0, 0],
+          rotation: [0, 0, 0],
+        };
+      case 'fans':
+        return {
+          position: [0, -1.9 - 0.4 * explodedFactor, 1.5],
           rotation: [0, 0, 0],
         };
       default:
@@ -451,9 +463,20 @@ export const PCScene: React.FC<PCSceneProps> = (props) => {
             maxPolarAngle={Math.PI / 2 + 0.1}
           />
 
-          {props.showCase && <PCCase3D explodedFactor={props.explodedFactor} />}
+          {props.showCase && (
+            <PCCase3D
+              explodedFactor={props.explodedFactor}
+              onSelectCase={() => props.onSelectComponent('case')}
+              onHoverCase={(h) => props.onHoverComponent(h ? 'case' : null)}
+              onSelectFans={() => props.onSelectComponent('fans')}
+              onHoverFans={(h) => props.onHoverComponent(h ? 'fans' : null)}
+            />
+          )}
 
           {COMPONENTS_DATA.map((comp) => {
+            if ((comp.id === 'case' || comp.id === 'fans') && !props.showCase) {
+              return null;
+            }
             const { position, rotation } = getComponentTransform(
               comp.id,
               props.showCase ?? true,
@@ -484,6 +507,8 @@ export const PCScene: React.FC<PCSceneProps> = (props) => {
                 comp.id === 'gpu' ? [0.4, 0.3, 0.0] :
                 comp.id === 'ram' ? [0.3, 0.3, 0.0] :
                 comp.id === 'storage' ? [0.2, 0.3, 0.0] :
+                comp.id === 'case' ? [1.35, 2.25, 2.2] :
+                comp.id === 'fans' ? [0.25, 0.15, 0.25] :
                 [0.2, 0.4, 0.0]
               : comp.id === 'motherboard' ? [-1.2, 0.4, -0.1] :
                 comp.id === 'cpu' ? [0.0, 0.35, 0.0] :

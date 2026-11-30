@@ -164,7 +164,7 @@ export const Header: React.FC<HeaderProps> = ({
           }`}
         >
           <ClipboardList className="w-3.5 h-3.5" />
-          <span>Resumen ({selectedCount}/7)</span>
+          <span>Resumen ({selectedCount}/9)</span>
         </button>
       </div>
 

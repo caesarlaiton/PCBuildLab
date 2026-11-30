@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Html } from '@react-three/drei';
 import { ComponentId } from '../../types';
 
@@ -35,6 +35,12 @@ export const Component3DLabel: React.FC<Component3DLabelProps> = ({
   onPointerOver,
   onPointerOut,
 }) => {
+  const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [productImageUrl]);
+
   if (hidden) return null;
 
   const active = isSelected || isHovered;
@@ -128,14 +134,15 @@ export const Component3DLabel: React.FC<Component3DLabelProps> = ({
                   {productName || 'Selecciona un producto'}
                 </span>
 
-                {/* La miniatura circular solo aparece cuando hay un producto elegido y este tiene una imagen disponible. */}
-                {productName && productImageUrl && (
+                {/* La miniatura circular solo aparece cuando hay un producto elegido y la imagen carga correctamente. */}
+                {productName && productImageUrl && !imgError && (
                   <img
                     src={productImageUrl}
                     alt={`Imagen de ${productName}`}
                     title={productName}
                     loading="lazy"
                     draggable={false}
+                    onError={() => setImgError(true)}
                     className="h-5 w-5 shrink-0 rounded-full border border-white/50 object-cover shadow-sm"
                   />
                 )}

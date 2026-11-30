@@ -23,6 +23,8 @@ const SHORT_SLOTS: { id: ComponentId; label: string }[] = [
   { id: 'storage', label: 'SSD' },
   { id: 'cooler', label: 'AIO' },
   { id: 'psu', label: 'PSU' },
+  { id: 'case', label: 'CASE' },
+  { id: 'fans', label: 'FANS' },
 ];
 
 export const ControlBar: React.FC<ControlBarProps> = ({
@@ -72,7 +74,7 @@ export const ControlBar: React.FC<ControlBarProps> = ({
               Build:
             </span>
             <span className="text-xs font-mono font-black text-slate-900">
-              {selectedCount}/7
+              {selectedCount}/{SHORT_SLOTS.length}
             </span>
           </div>
 

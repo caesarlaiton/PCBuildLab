@@ -30,6 +30,7 @@ import {
   evaluateBuildCompatibility,
   evaluateCandidateCompatibility
 } from '../../utils/compatibility';
+import { ProductThumbnail } from './ProductThumbnail';
 
 interface ComponentSidePanelProps {
   component: PCComponentData | null;
@@ -146,9 +147,11 @@ export const ComponentSidePanel: React.FC<ComponentSidePanelProps> = ({
     if (!currentProduct) {
       setExplanation('');
       setAiSource('default');
+      setImageError(false);
       return;
     }
 
+    setImageError(false);
     setExplanation(currentProduct.defaultExplanation);
     setAiSource('default');
     setCustomQuestion('');
@@ -341,10 +344,9 @@ export const ComponentSidePanel: React.FC<ComponentSidePanelProps> = ({
                           className="w-full p-2.5 flex items-center gap-3 text-left bg-white border border-slate-200 hover:border-slate-500 hover:bg-slate-50 rounded-xl transition-all cursor-pointer"
                         >
                           <div className="w-10 h-10 bg-slate-100 rounded-lg shrink-0 flex items-center justify-center overflow-hidden border border-slate-200">
-                            <img
+                            <ProductThumbnail
                               src={product.imageUrl}
                               alt={product.name}
-                              className="w-full h-full object-contain p-0.5"
                             />
                           </div>
                           <div className="min-w-0 flex-1">

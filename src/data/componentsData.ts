@@ -224,6 +224,49 @@ El **CPU Cooler** es el sistema encargado de disipar el calor. Las CPU modernas 
 
 ### Por Qué Importa en el Rendimiento del Sistema
 Las CPU ajustan dinámicamente sus frecuencias según el margen térmico disponible (*Precision Boost* / *Thermal Velocity Boost*). Mantener las temperaturas de la CPU por debajo de 70°C permite sostener frecuencias GHz más altas y lograr un funcionamiento más silencioso.`
+  },
+  {
+    id: 'case',
+    name: 'PC Case (Gabinete)',
+    category: 'Chasis y Flujo de Aire',
+    subtitle: 'Panorámico Doble Cámara / Mid-Tower / Micro-ATX',
+    icon: 'Box',
+    color: '#64748b',
+    glowColor: '#94a3b8',
+    position: [0, 0, 0],
+    explodedOffset: [0, 0, 0],
+    shortSummary: 'Estructura física que aloja todos los componentes, define los límites de tamaño para GPU, cooler, PSU y placa base, y canaliza el flujo de aire.',
+    powerDrawWatts: 0,
+    detailedSpecs: [
+      { label: 'Factor de Forma', value: 'Mid-Tower / Micro-ATX', highlight: true },
+      { label: 'Placas Soportadas', value: 'ATX / Micro-ATX / Mini-ITX' },
+      { label: 'Largo Máx. GPU', value: 'Hasta 426 mm' },
+      { label: 'Altura Máx. Cooler', value: 'Hasta 170 mm' },
+      { label: 'Soporte Radiadores', value: '240 / 280 / 360 mm' }
+    ],
+    defaultExplanation: `### Resumen Ejecutivo
+El **Gabinete (Case)** protege y organiza mecánicamente el sistema, determinando la compatibilidad física de largo de tarjeta gráfica, altura de disipador, tamaño de placa base, radiadores AIO y longitud de fuente de poder.`
+  },
+  {
+    id: 'fans',
+    name: 'Kit de Ventiladores',
+    category: 'Ventilación del Chasis',
+    subtitle: 'Packs 120mm / 140mm PWM y ARGB',
+    icon: 'Fan',
+    color: '#14b8a6',
+    glowColor: '#2dd4bf',
+    position: [0, -1.9, 1.5],
+    explodedOffset: [0, -1.2, 0.8],
+    shortSummary: 'Conjunto de ventiladores de admisión y extracción encargados de renovar el aire fresco dentro del gabinete y mantener estables las temperaturas.',
+    powerDrawWatts: 9,
+    detailedSpecs: [
+      { label: 'Diámetros', value: '120 mm / 140 mm', highlight: true },
+      { label: 'Control de Velocidad', value: '4-pin PWM' },
+      { label: 'Iluminación', value: 'ARGB 5V / Sin RGB / Hub Propietario' },
+      { label: 'Flujo de Aire', value: '48 - 89 CFM' }
+    ],
+    defaultExplanation: `### Resumen Ejecutivo
+Los **Ventiladores de Chasis** generan presión positiva o neutra para introducir aire fresco hacia la GPU y VRM y expulsar el aire caliente generado por los disipadores.`
   }
 ];
 
@@ -290,6 +333,22 @@ export const HARDWARE_PRESETS: HardwarePreset[] = [
           { label: 'Radiador', value: '360mm' },
           { label: 'Pantalla', value: 'IPS LCD' }
         ]
+      },
+      case: {
+        name: 'Lian Li O11 Dynamic EVO',
+        subtitle: 'Panorámico Doble Cámara ATX',
+        specs: [
+          { label: 'Formato', value: 'ATX / E-ATX' },
+          { label: 'Máx. GPU', value: '426 mm' }
+        ]
+      },
+      fans: {
+        name: 'Lian Li UNI FAN SL-INFINITY 120 (3-Pack)',
+        subtitle: '3x 120mm ARGB Espejo Infinito',
+        specs: [
+          { label: 'Tamaño', value: '120mm x3' },
+          { label: 'Controlador', value: 'UNI HUB' }
+        ]
       }
     }
   },
@@ -355,6 +414,22 @@ export const HARDWARE_PRESETS: HardwarePreset[] = [
           { label: 'Radiador', value: '420mm' },
           { label: 'Flujo de Aire', value: '98 CFM' }
         ]
+      },
+      case: {
+        name: 'Lian Li O11 Dynamic EVO',
+        subtitle: 'Panorámico Doble Cámara E-ATX',
+        specs: [
+          { label: 'Formato', value: 'E-ATX / ATX' },
+          { label: 'Máx. PSU', value: '220 mm' }
+        ]
+      },
+      fans: {
+        name: 'Corsair iCUE AF140 RGB ELITE (2-Pack)',
+        subtitle: '2x 140mm Alto Flujo de Aire',
+        specs: [
+          { label: 'Tamaño', value: '140mm x2' },
+          { label: 'Flujo', value: '89 CFM' }
+        ]
       }
     }
   },
@@ -419,6 +494,22 @@ export const HARDWARE_PRESETS: HardwarePreset[] = [
         specs: [
           { label: 'Tamaño', value: '240mm' },
           { label: 'Ruido', value: '<22 dBA' }
+        ]
+      },
+      case: {
+        name: 'ASUS Prime AP201 Mesh',
+        subtitle: 'Micro-ATX Compacto 33L',
+        specs: [
+          { label: 'Formato', value: 'Micro-ATX' },
+          { label: 'Máx. GPU', value: '338 mm' }
+        ]
+      },
+      fans: {
+        name: 'Noctua NF-A12x25 PWM chromax.black',
+        subtitle: '1x 120mm Ultra Silencioso',
+        specs: [
+          { label: 'Tamaño', value: '120mm x1' },
+          { label: 'Ruido', value: '22.6 dBA' }
         ]
       }
     }

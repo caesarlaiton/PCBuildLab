@@ -5,7 +5,6 @@ import {
   ChevronLeft,
   FileDown,
   Loader2,
-  Package,
   Trash2,
   Zap,
   ShieldCheck
@@ -16,6 +15,7 @@ import {
   getPowerSupplyCapacity
 } from '../../utils/compatibility';
 import { playSelectSound } from '../../utils/audio';
+import { ProductThumbnail } from './ProductThumbnail';
 
 interface BuildSummaryPanelProps {
   isOpen: boolean;
@@ -35,7 +35,9 @@ const SLOTS: { id: ComponentId; label: string; shortLabel: string }[] = [
   { id: 'gpu', label: 'Tarjeta Gráfica', shortLabel: 'GPU' },
   { id: 'storage', label: 'Almacenamiento', shortLabel: 'SSD' },
   { id: 'cooler', label: 'Refrigeración', shortLabel: 'COOLER' },
-  { id: 'psu', label: 'Fuente de Poder', shortLabel: 'PSU' }
+  { id: 'psu', label: 'Fuente de Poder', shortLabel: 'PSU' },
+  { id: 'case', label: 'Gabinete', shortLabel: 'CASE' },
+  { id: 'fans', label: 'Ventiladores', shortLabel: 'FANS' }
 ];
 
 export const BuildSummaryPanel: React.FC<BuildSummaryPanelProps> = ({
@@ -101,7 +103,7 @@ export const BuildSummaryPanel: React.FC<BuildSummaryPanelProps> = ({
                 Resumen del Ensamble
               </h2>
               <p className="text-[10px] font-mono text-slate-500">
-                {selectedCount} de 7 componentes elegidos
+                {selectedCount} de {SLOTS.length} componentes elegidos
               </p>
             </div>
           </div>
@@ -128,13 +130,13 @@ export const BuildSummaryPanel: React.FC<BuildSummaryPanelProps> = ({
                 Progreso del equipo
               </span>
               <span className="text-xs font-mono font-black text-slate-950">
-                {Math.round((selectedCount / 7) * 100)}%
+                {Math.round((selectedCount / SLOTS.length) * 100)}%
               </span>
             </div>
             <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
               <div
                 className="h-full bg-slate-950 transition-all duration-500"
-                style={{ width: `${(selectedCount / 7) * 100}%` }}
+                style={{ width: `${(selectedCount / SLOTS.length) * 100}%` }}
               />
             </div>
 
@@ -224,19 +226,13 @@ export const BuildSummaryPanel: React.FC<BuildSummaryPanelProps> = ({
                             : 'bg-slate-100 border-slate-200'
                         }`}
                       >
-                        {product ? (
-                          <img
-                            src={product.imageUrl}
-                            alt={product.name}
-                            className="w-full h-full object-contain p-0.5"
-                          />
-                        ) : (
-                          <Package
-                            className={`w-4 h-4 ${
-                              isFocused ? 'text-slate-300' : 'text-slate-400'
-                            }`}
-                          />
-                        )}
+                        <ProductThumbnail
+                          src={product?.imageUrl}
+                          alt={product?.name || slot.label}
+                          iconClassName={`w-4 h-4 ${
+                            isFocused ? 'text-slate-300' : 'text-slate-400'
+                          }`}
+                        />
                       </div>
 
                       <div className="min-w-0 flex-1">
@@ -274,7 +270,7 @@ export const BuildSummaryPanel: React.FC<BuildSummaryPanelProps> = ({
                               isFocused ? 'text-slate-300' : 'text-slate-500'
                             }`}
                           >
-                            {product.componentId === 'psu'
+                            {product.componentId === 'psu' || product.componentId === 'case'
                               ? product.subtitle
                               : `${product.powerDrawWatts} W · ${product.subtitle}`}
                           </p>

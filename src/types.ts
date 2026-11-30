@@ -1,5 +1,14 @@
 
-export type ComponentId = 'cpu' | 'gpu' | 'ram' | 'motherboard' | 'psu' | 'storage' | 'cooler';
+export type ComponentId =
+  | 'cpu'
+  | 'gpu'
+  | 'ram'
+  | 'motherboard'
+  | 'psu'
+  | 'storage'
+  | 'cooler'
+  | 'case'
+  | 'fans';
 
 export interface ComponentSpec {
   label: string;
@@ -106,6 +115,31 @@ export interface PsuCompatibilitySpecs {
   sataPowerCount: number;
 }
 
+export interface CaseCompatibilitySpecs {
+  supportedFormFactors: Array<'E-ATX' | 'ATX' | 'Micro-ATX' | 'Mini-ITX'>;
+  maxGpuLengthMm: number;
+  maxAirCoolerHeightMm: number;
+  supportedRadiatorSizesMm: number[];
+  maxRadiatorThicknessMm: number;
+  maxPsuLengthMm: number;
+  supportedPsuFormFactors: Array<'ATX' | 'SFX' | 'SFX-L'>;
+  maxFans120Count: number;
+  maxFans140Count: number;
+  includedFansCount: number;
+  driveBays25Count: number;
+}
+
+export interface FansCompatibilitySpecs {
+  fanSizeMm: 120 | 140;
+  quantity: number;
+  powerConnector: string;
+  rgbType: string;
+  includesController: boolean;
+  airflowCfm: number;
+  staticPressureMmH2O: number;
+  maxNoiseDba: number;
+}
+
 export interface CompatibilitySpecsMap {
   cpu: CpuCompatibilitySpecs;
   motherboard: MotherboardCompatibilitySpecs;
@@ -114,6 +148,8 @@ export interface CompatibilitySpecsMap {
   storage: StorageCompatibilitySpecs;
   cooler: CoolerCompatibilitySpecs;
   psu: PsuCompatibilitySpecs;
+  case: CaseCompatibilitySpecs;
+  fans: FansCompatibilitySpecs;
 }
 
 export type CompatibilitySpecs = CompatibilitySpecsMap[ComponentId];

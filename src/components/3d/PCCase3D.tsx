@@ -3,6 +3,10 @@ import { UniFan3D } from './UniFan3D';
 
 interface PCCase3DProps {
   explodedFactor?: number;
+  onSelectCase?: () => void;
+  onHoverCase?: (hovered: boolean) => void;
+  onSelectFans?: () => void;
+  onHoverFans?: (hovered: boolean) => void;
 }
 
 /**
@@ -17,7 +21,13 @@ interface PCCase3DProps {
  * - Paneles envolventes frontal y lateral de cristal templado continuo
  * - Iluminación interior limpia en blanco puro
  */
-export const PCCase3D: React.FC<PCCase3DProps> = ({ explodedFactor = 0 }) => {
+export const PCCase3D: React.FC<PCCase3DProps> = ({
+  explodedFactor = 0,
+  onSelectCase,
+  onHoverCase,
+  onSelectFans,
+  onHoverFans
+}) => {
   // Desplazamientos de los paneles para la vista explosionada
   const sideGlassOffset = explodedFactor * 2.2;
   const frontGlassOffset = explodedFactor * 1.6;
@@ -34,7 +44,24 @@ export const PCCase3D: React.FC<PCCase3DProps> = ({ explodedFactor = 0 }) => {
       {/* 1. ESTRUCTURA DE ACERO PESADO EN NEGRO MATE DE DOBLE CÁMARA */}
       {/* ========================================================================= */}
       {/* Riel superior principal del chasis */}
-      <mesh castShadow receiveShadow position={[0, HALF_Y, 0]}>
+      <mesh
+        castShadow
+        receiveShadow
+        position={[0, HALF_Y, 0]}
+        onClick={(e) => {
+          if (!onSelectCase) return;
+          e.stopPropagation();
+          onSelectCase();
+        }}
+        onPointerOver={(e) => {
+          if (!onHoverCase) return;
+          e.stopPropagation();
+          onHoverCase(true);
+        }}
+        onPointerOut={() => {
+          onHoverCase?.(false);
+        }}
+      >
         <boxGeometry args={[HALF_X * 2, 0.08, HALF_Z * 2]} />
         <meshStandardMaterial color="#090d15" metalness={0.88} roughness={0.25} />
       </mesh>
@@ -145,7 +172,22 @@ export const PCCase3D: React.FC<PCCase3DProps> = ({ explodedFactor = 0 }) => {
       {/* ========================================================================= */}
       {/* 4. ARREGLO INFERIOR DE 3 X UNI FANS DE ADMISIÓN (RGB BLANCO PURO - FLUJO HACIA ARRIBA) */}
       {/* ========================================================================= */}
-      <group position={[0, -HALF_Y + 0.28, -0.30]}>
+      <group
+        position={[0, -HALF_Y + 0.28, -0.30]}
+        onClick={(e) => {
+          if (!onSelectFans) return;
+          e.stopPropagation();
+          onSelectFans();
+        }}
+        onPointerOver={(e) => {
+          if (!onHoverFans) return;
+          e.stopPropagation();
+          onHoverFans(true);
+        }}
+        onPointerOut={() => {
+          onHoverFans?.(false);
+        }}
+      >
         {/* Riel de soporte inferior para montaje */}
         <mesh position={[0, -0.14, 0]} castShadow receiveShadow>
           <boxGeometry args={[1.5, 0.04, 3.9]} />
