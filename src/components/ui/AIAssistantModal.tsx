@@ -122,7 +122,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                 NEXUS-AI <span className="text-slate-600">ASESOR DE HARDWARE</span>
               </h3>
               <p className="text-[11px] text-slate-500 font-mono">
-                Inteligencia del núcleo del sistema v4.0.2
+                Inteligencia del núcleo del sistema v4.1a
               </p>
             </div>
           </div>

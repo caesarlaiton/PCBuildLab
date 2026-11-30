@@ -70,7 +70,7 @@ export const Header: React.FC<HeaderProps> = ({
             Laboratorio de Ensamblaje
           </h1>
           <p className="text-sm font-bold tracking-tight text-slate-900 font-mono flex items-center gap-1.5">
-            PCBUILDLAB <span className="text-[10px] text-slate-500 font-normal">v4.0.2</span>
+            PCBUILDLAB <span className="text-[10px] text-slate-500 font-normal">v4.1a</span>
           </p>
         </div>
       </div>
