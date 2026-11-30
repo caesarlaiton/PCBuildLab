@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Html } from '@react-three/drei';
 import { ComponentId } from '../../types';
+import { resolveComponentImage } from '../../utils/componentImages';
 
 interface Component3DLabelProps {
   id: ComponentId;
@@ -36,10 +37,11 @@ export const Component3DLabel: React.FC<Component3DLabelProps> = ({
   onPointerOut,
 }) => {
   const [imgError, setImgError] = useState(false);
+  const resolvedImageUrl = resolveComponentImage(productImageUrl);
 
   useEffect(() => {
     setImgError(false);
-  }, [productImageUrl]);
+  }, [resolvedImageUrl]);
 
   if (hidden) return null;
 
@@ -135,9 +137,9 @@ export const Component3DLabel: React.FC<Component3DLabelProps> = ({
                 </span>
 
                 {/* La miniatura circular solo aparece cuando hay un producto elegido y la imagen carga correctamente. */}
-                {productName && productImageUrl && !imgError && (
+                {productName && resolvedImageUrl && !imgError && (
                   <img
-                    src={productImageUrl}
+                    src={resolvedImageUrl}
                     alt={`Imagen de ${productName}`}
                     title={productName}
                     loading="lazy"

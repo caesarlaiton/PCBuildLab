@@ -30,6 +30,7 @@ import {
   evaluateBuildCompatibility,
   evaluateCandidateCompatibility
 } from '../../utils/compatibility';
+import { resolveComponentImage } from '../../utils/componentImages';
 import { ProductThumbnail } from './ProductThumbnail';
 
 interface ComponentSidePanelProps {
@@ -539,9 +540,9 @@ export const ComponentSidePanel: React.FC<ComponentSidePanelProps> = ({
                 </div>
 
                 <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 mb-4">
-                  {!imageError ? (
+                  {!imageError && resolveComponentImage(currentProduct.imageUrl) ? (
                     <img
-                      src={currentProduct.imageUrl}
+                      src={resolveComponentImage(currentProduct.imageUrl)}
                       alt={currentProduct.name}
                       onError={() => setImageError(true)}
                       className="w-full h-40 object-contain"

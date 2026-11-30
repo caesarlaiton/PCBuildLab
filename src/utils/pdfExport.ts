@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf';
 import type { ComponentId, InventoryComponent } from '../types';
 import { CompatibilityResult, getPowerSupplyCapacity } from './compatibility';
+import { resolveComponentImage } from './componentImages';
 
 interface ExportBuildPdfParams {
   selectedProducts: Record<ComponentId, InventoryComponent | null>;
@@ -95,7 +96,8 @@ export async function exportBuildToPdf({
   const imageEntries = await Promise.all(
     selectedEntries.map(async (slot) => {
       const product = selectedProducts[slot.id]!;
-      const img = await loadImageAsDataUrl(product.imageUrl);
+      const resolvedUrl = resolveComponentImage(product.imageUrl) || product.imageUrl;
+      const img = await loadImageAsDataUrl(resolvedUrl);
       return [slot.id, img] as const;
     })
   );

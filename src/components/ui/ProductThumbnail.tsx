@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Package } from 'lucide-react';
+import { resolveComponentImage } from '../../utils/componentImages';
 
 interface ProductThumbnailProps {
   src?: string | null;
@@ -15,18 +16,19 @@ export const ProductThumbnail: React.FC<ProductThumbnailProps> = ({
   iconClassName = 'w-4 h-4 text-slate-400'
 }) => {
   const [hasError, setHasError] = useState(false);
+  const resolvedSrc = resolveComponentImage(src);
 
   useEffect(() => {
     setHasError(false);
-  }, [src]);
+  }, [resolvedSrc]);
 
-  if (!src || hasError) {
+  if (!resolvedSrc || hasError) {
     return <Package className={iconClassName} />;
   }
 
   return (
     <img
-      src={src}
+      src={resolvedSrc}
       alt={alt}
       loading="lazy"
       draggable={false}
