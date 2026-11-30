@@ -1,5 +1,14 @@
 # PCBuildLab `v4.1a`
 
+![Version](https://img.shields.io/badge/version-v4.1a-0f172a?style=for-the-badge)
+![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
+![Three.js](https://img.shields.io/badge/Three.js-R3F-000000?style=for-the-badge&logo=threedotjs&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-6-646CFF?style=for-the-badge&logo=vite&logoColor=white)
+![Express](https://img.shields.io/badge/Express-4.21-000000?style=for-the-badge&logo=express&logoColor=white)
+![Gemini AI](https://img.shields.io/badge/Google_Gemini-AI-8E75B2?style=for-the-badge&logo=googlegemini&logoColor=white)
+
 Simulador interactivo en 3D para configurar, validar y documentar el ensamblaje de una computadora de escritorio en tiempo real.
 
 ---
@@ -43,6 +52,15 @@ Simulador interactivo en 3D para configurar, validar y documentar el ensamblaje 
 ## Tecnologías utilizadas
 
 ### Frontend
+![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-6-646CFF?style=flat-square&logo=vite&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)
+![Three.js](https://img.shields.io/badge/Three.js-0.185-000000?style=flat-square&logo=threedotjs&logoColor=white)
+![React Three Fiber](https://img.shields.io/badge/React_Three_Fiber-9.6-000000?style=flat-square&logo=react&logoColor=61DAFB)
+![jsPDF](https://img.shields.io/badge/jsPDF-PDF_Export-2563EB?style=flat-square)
+![Lucide](https://img.shields.io/badge/Lucide_React-Icons-F56565?style=flat-square)
+
 * **React 19** + **TypeScript 5.8**
 * **Vite 6** + **Tailwind CSS v4** (`@tailwindcss/vite`)
 * **Three.js**, **@react-three/fiber** y **@react-three/drei** (renderizado 3D procedural)
@@ -50,6 +68,11 @@ Simulador interactivo en 3D para configurar, validar y documentar el ensamblaje 
 * **Lucide React** (iconografía) y **Web Audio API** (efectos de sonido procedurales)
 
 ### Backend / Servidor
+![Node.js](https://img.shields.io/badge/Node.js-Runtime-339933?style=flat-square&logo=nodedotjs&logoColor=white)
+![Express](https://img.shields.io/badge/Express-4.21-000000?style=flat-square&logo=express&logoColor=white)
+![Google Gemini](https://img.shields.io/badge/@google/genai-Gemini-8E75B2?style=flat-square&logo=googlegemini&logoColor=white)
+![esbuild](https://img.shields.io/badge/esbuild-0.25-FFCF00?style=flat-square&logo=esbuild&logoColor=black)
+
 * **Node.js** + **Express** (`server.ts`)
 * **@google/genai** (integración con Gemini para análisis de componentes y chat `NEXUS-AI`)
 * **dotenv**, **tsx** (desarrollo) y **esbuild** (empaquetado de producción del servidor)
