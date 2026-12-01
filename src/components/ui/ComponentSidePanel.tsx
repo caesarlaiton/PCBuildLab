@@ -63,10 +63,6 @@ export const ComponentSidePanel: React.FC<ComponentSidePanelProps> = ({
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [onlyCompatible, setOnlyCompatible] = useState<boolean>(false);
 
-  const explanationCacheRef = React.useRef<
-    Map<string, { explanation: string; source: 'default' | 'gemini' }>
-  >(new Map());
-
   const { items: availableProducts, loading: loadingProducts } = useInventory(
     component?.id || null
   );
@@ -92,19 +88,13 @@ export const ComponentSidePanel: React.FC<ComponentSidePanelProps> = ({
     setAiSource('default');
   }, [component?.id]);
 
+  // Solo se llama a Gemini cuando el usuario lo pide explícitamente (enviar una pregunta o
+  // pulsar "Optimizar ajustes"). Nunca al seleccionar o cambiar piezas.
   const fetchGeminiExplanation = async (
     product: InventoryComponent,
-    question?: string
+    question: string
   ) => {
-    const cacheKey = `${product.id}::${activePreset}`;
-    if (!question) {
-      const cached = explanationCacheRef.current.get(cacheKey);
-      if (cached) {
-        setExplanation(cached.explanation);
-        setAiSource(cached.source);
-        return;
-      }
-    }
+    if (loadingAI) return;
 
     try {
       setLoadingAI(true);
@@ -127,16 +117,9 @@ export const ComponentSidePanel: React.FC<ComponentSidePanelProps> = ({
       const data = await res.json();
 
       if (data.success && data.explanation) {
-        const resolvedSource = (data.source || 'gemini') as 'default' | 'gemini';
         setExplanation(data.explanation);
-        setAiSource(resolvedSource);
-        if (!question) {
-          explanationCacheRef.current.set(cacheKey, {
-            explanation: data.explanation,
-            source: resolvedSource
-          });
-        }
-      } else if (question && data.error) {
+        setAiSource((data.source || 'gemini') as 'default' | 'gemini');
+      } else if (data.error) {
         // Sin IA disponible: avisar al usuario en vez de ignorar su pregunta.
         setExplanation(`**NEXUS-AI no disponible:** ${data.error}`);
         setAiSource('default');
@@ -160,8 +143,7 @@ export const ComponentSidePanel: React.FC<ComponentSidePanelProps> = ({
     setExplanation(currentProduct.defaultExplanation);
     setAiSource('default');
     setCustomQuestion('');
-
-    fetchGeminiExplanation(currentProduct);
+    // Sin llamada automática a Gemini: se muestra la descripción local del producto.
   }, [currentProduct, activePreset]);
 
   const handleProductChange = (product: InventoryComponent) => {
@@ -181,7 +163,7 @@ export const ComponentSidePanel: React.FC<ComponentSidePanelProps> = ({
 
   const handleCustomQuestionSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!customQuestion.trim() || !currentProduct) return;
+    if (!customQuestion.trim() || !currentProduct || loadingAI) return;
 
     playSelectSound();
     fetchGeminiExplanation(currentProduct, customQuestion);
