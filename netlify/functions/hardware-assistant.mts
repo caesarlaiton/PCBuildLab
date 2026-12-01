@@ -1,7 +1,7 @@
 // Netlify Function: POST /api/hardware-assistant
-// Mantiene la GEMINI_API_KEY en el servidor (variables de entorno de Netlify).
+// Mantiene la DEEPSEEK_API_KEY en el servidor (variables de entorno de Netlify).
 import type { Config } from "@netlify/functions";
-import { askHardwareAssistant } from "../../server/gemini";
+import { askHardwareAssistant } from "../../server/deepseek";
 
 export default async (req: Request) => {
   if (req.method !== "POST") {

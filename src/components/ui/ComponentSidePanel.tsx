@@ -57,7 +57,7 @@ export const ComponentSidePanel: React.FC<ComponentSidePanelProps> = ({
   const [explanation, setExplanation] = useState<string>('');
   const [loadingAI, setLoadingAI] = useState<boolean>(false);
   const [customQuestion, setCustomQuestion] = useState<string>('');
-  const [aiSource, setAiSource] = useState<'default' | 'gemini'>('default');
+  const [aiSource, setAiSource] = useState<'default' | 'deepseek'>('default');
   const [imageError, setImageError] = useState<boolean>(false);
   const [selectorOpen, setSelectorOpen] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -88,9 +88,9 @@ export const ComponentSidePanel: React.FC<ComponentSidePanelProps> = ({
     setAiSource('default');
   }, [component?.id]);
 
-  // Solo se llama a Gemini cuando el usuario lo pide explícitamente (enviar una pregunta o
+  // Solo se llama a DeepSeek cuando el usuario lo pide explícitamente (enviar una pregunta o
   // pulsar "Optimizar ajustes"). Nunca al seleccionar o cambiar piezas.
-  const fetchGeminiExplanation = async (
+  const fetchAIExplanation = async (
     product: InventoryComponent,
     question: string
   ) => {
@@ -118,14 +118,14 @@ export const ComponentSidePanel: React.FC<ComponentSidePanelProps> = ({
 
       if (data.success && data.explanation) {
         setExplanation(data.explanation);
-        setAiSource((data.source || 'gemini') as 'default' | 'gemini');
+        setAiSource((data.source || 'deepseek') as 'default' | 'deepseek');
       } else if (data.error) {
         // Sin IA disponible: avisar al usuario en vez de ignorar su pregunta.
         setExplanation(`**NEXUS-AI no disponible:** ${data.error}`);
         setAiSource('default');
       }
     } catch (error) {
-      console.error('Error al obtener la explicación de Gemini:', error);
+      console.error('Error al obtener la explicación de DeepSeek:', error);
     } finally {
       setLoadingAI(false);
     }
@@ -143,7 +143,7 @@ export const ComponentSidePanel: React.FC<ComponentSidePanelProps> = ({
     setExplanation(currentProduct.defaultExplanation);
     setAiSource('default');
     setCustomQuestion('');
-    // Sin llamada automática a Gemini: se muestra la descripción local del producto.
+    // Sin llamada automática a DeepSeek: se muestra la descripción local del producto.
   }, [currentProduct, activePreset]);
 
   const handleProductChange = (product: InventoryComponent) => {
@@ -166,7 +166,7 @@ export const ComponentSidePanel: React.FC<ComponentSidePanelProps> = ({
     if (!customQuestion.trim() || !currentProduct || loadingAI) return;
 
     playSelectSound();
-    fetchGeminiExplanation(currentProduct, customQuestion);
+    fetchAIExplanation(currentProduct, customQuestion);
     setCustomQuestion('');
   };
 
@@ -694,12 +694,12 @@ export const ComponentSidePanel: React.FC<ComponentSidePanelProps> = ({
                   <div className="flex items-center gap-2">
                     <Sparkles className="w-4 h-4 text-slate-950" />
                     <h3 className="text-xs font-mono font-bold text-slate-950 uppercase tracking-wider">
-                      Análisis de arquitectura Gemini
+                      Análisis de arquitectura DeepSeek
                     </h3>
                   </div>
 
                   <span className="text-[10px] bg-slate-200 text-slate-800 font-mono px-2 py-0.5 rounded border border-slate-300 font-semibold">
-                    {aiSource === 'gemini' ? 'IA en tiempo real' : 'Datos locales'}
+                    {aiSource === 'deepseek' ? 'IA en tiempo real' : 'Datos locales'}
                   </span>
                 </div>
 
@@ -707,7 +707,7 @@ export const ComponentSidePanel: React.FC<ComponentSidePanelProps> = ({
                   <div className="py-8 flex flex-col items-center justify-center gap-2 text-slate-700 text-xs font-mono">
                     <Loader2 className="w-6 h-6 animate-spin text-slate-950" />
                     <span>
-                      Consultando red neuronal de hardware Gemini...
+                      Consultando red neuronal de hardware DeepSeek...
                     </span>
                   </div>
                 ) : (
@@ -750,7 +750,7 @@ export const ComponentSidePanel: React.FC<ComponentSidePanelProps> = ({
                 >
                   <input
                     type="text"
-                    placeholder={`Pregunta a Gemini sobre ${currentProduct.name}...`}
+                    placeholder={`Pregunta a DeepSeek sobre ${currentProduct.name}...`}
                     value={customQuestion}
                     onChange={(e) => setCustomQuestion(e.target.value)}
                     className="flex-1 bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-black font-sans"
@@ -769,7 +769,7 @@ export const ComponentSidePanel: React.FC<ComponentSidePanelProps> = ({
               <button
                 onClick={() => {
                   playSelectSound();
-                  fetchGeminiExplanation(
+                  fetchAIExplanation(
                     currentProduct,
                     '¿Cómo optimizo este componente en el armado de mi sistema?'
                   );

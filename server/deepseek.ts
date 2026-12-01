@@ -1,45 +1,96 @@
-// Lógica compartida de Gemini.
+// Lógica compartida de DeepSeek.
 // La usan tanto el servidor Express local (server.ts) como las Netlify Functions
 // (netlify/functions/*.mts), para no duplicar prompts ni manejo de errores.
-import { GoogleGenAI, type Content } from "@google/genai";
+// La API de DeepSeek es compatible con el formato de OpenAI (chat/completions),
+// así que se llama con fetch, sin SDK.
 import { COMPONENT_INVENTORY } from "../src/data/inventoryData";
 
-const DEFAULT_MODEL = "gemini-3.6-flash";
+const DEEPSEEK_URL = "https://api.deepseek.com/chat/completions";
+// Modelos disponibles: deepseek-flash (rápido) y deepseek-v4-pro (más capaz, más lento).
+const DEFAULT_MODEL = "deepseek-flash";
 const MAX_MESSAGE_LENGTH = 2000;
 const MAX_HISTORY_MESSAGES = 20; // ~10 turnos usuario/IA
+// Margen amplio: los modelos de DeepSeek con razonamiento gastan parte de estos tokens
+// "pensando" antes de escribir la respuesta; con un límite bajo la respuesta sale vacía.
+const MAX_RESPONSE_TOKENS = 4096;
+const REQUEST_TIMEOUT_MS = 25000;
 
 export type ApiResult = { status: number; body: Record<string, unknown> };
 
-const getModel = () => process.env.GEMINI_MODEL || DEFAULT_MODEL;
+type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
-const getGeminiClient = () => {
-  const apiKey = process.env.GEMINI_API_KEY;
-  return apiKey ? new GoogleGenAI({ apiKey }) : null;
-};
+const getModel = () => process.env.DEEPSEEK_MODEL || DEFAULT_MODEL;
+const getApiKey = () => process.env.DEEPSEEK_API_KEY || null;
 
-// Traduce los errores de la API de Gemini a mensajes comprensibles para el usuario.
-const describeGeminiError = (err: unknown): { status: number; message: string } => {
+class DeepSeekError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+// Una única llamada a la API (sin reintentos automáticos).
+async function callDeepSeek(apiKey: string, messages: ChatMessage[]): Promise<string> {
+  const res = await fetch(DEEPSEEK_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      model: getModel(),
+      messages,
+      max_tokens: MAX_RESPONSE_TOKENS,
+      temperature: 0.7,
+      stream: false,
+      // Sin modo de razonamiento: respuestas más rápidas (importante por el límite de tiempo de Netlify).
+      thinking: { type: "disabled" },
+    }),
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+  });
+
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new DeepSeekError(res.status, text || res.statusText);
+  }
+
+  const data: any = await res.json();
+  const choice = data?.choices?.[0];
+  const content = String(choice?.message?.content ?? "").trim();
+  if (!content) {
+    console.warn("[DeepSeek] Respuesta vacía. finish_reason:", choice?.finish_reason, "usage:", JSON.stringify(data?.usage));
+  }
+  return content;
+}
+
+// Traduce los errores de la API de DeepSeek a mensajes comprensibles para el usuario.
+const describeDeepSeekError = (err: unknown): { status: number; message: string } => {
   const raw = err instanceof Error ? err.message : String(err);
-  const status = typeof (err as any)?.status === "number" ? (err as any).status : 0;
-  console.error("[Gemini] Error en la llamada a la API:", raw);
+  const status = err instanceof DeepSeekError ? err.status : 0;
+  console.error("[DeepSeek] Error en la llamada a la API:", status || "", raw);
 
-  if (status === 429 || /RESOURCE_EXHAUSTED|quota/i.test(raw)) {
-    return { status: 429, message: "Se alcanzó el límite de uso de la API de Gemini. Espera un momento y vuelve a intentarlo." };
+  if (err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError")) {
+    return { status: 504, message: "DeepSeek tardó demasiado en responder. Inténtalo de nuevo." };
   }
-  if (status === 400 && /API key/i.test(raw)) {
-    return { status: 500, message: "La GEMINI_API_KEY configurada no es válida." };
+  if (status === 401) {
+    return { status: 500, message: "La DEEPSEEK_API_KEY configurada no es válida." };
   }
-  if (status === 403) {
-    return { status: 500, message: "La API key no tiene permiso para usar Gemini (revisa la clave en Google AI Studio)." };
+  if (status === 402) {
+    return { status: 500, message: "La cuenta de DeepSeek no tiene saldo suficiente (recarga en platform.deepseek.com)." };
   }
-  if (status === 404) {
-    return { status: 500, message: `El modelo "${getModel()}" no existe o no está disponible. Revisa la variable GEMINI_MODEL.` };
+  if (status === 429) {
+    return { status: 429, message: "Se alcanzó el límite de peticiones de DeepSeek. Espera un momento y vuelve a intentarlo." };
   }
-  return { status: 502, message: "No se pudo obtener respuesta de Gemini. Inténtalo de nuevo en unos segundos." };
+  if (status === 400 || status === 422) {
+    return { status: 500, message: `DeepSeek rechazó la petición. Revisa que el modelo "${getModel()}" (variable DEEPSEEK_MODEL) exista.` };
+  }
+  if (status === 500 || status === 503) {
+    return { status: 503, message: "Los servidores de DeepSeek están saturados. Inténtalo de nuevo en unos segundos." };
+  }
+  return { status: 502, message: "No se pudo obtener respuesta de DeepSeek. Inténtalo de nuevo en unos segundos." };
 };
 
 const NO_KEY_ERROR =
-  "NEXUS-AI está sin conexión: falta configurar GEMINI_API_KEY en el servidor (archivo .env en local o variables de entorno en Netlify).";
+  "NEXUS-AI está sin conexión: falta configurar DEEPSEEK_API_KEY en el servidor (archivo .env en local o variables de entorno en Netlify).";
 
 // Catálogo compacto de la app para que el asistente recomiende productos reales.
 const CATALOG_TEXT = COMPONENT_INVENTORY.map(
@@ -57,7 +108,7 @@ Catálogo de la aplicación:
 ${CATALOG_TEXT}`;
 
 const EXPLAIN_SYSTEM_INSTRUCTION =
-  "Eres un Arquitecto de Hardware de PC y Educador Tecnológico de élite con amplios conocimientos. Responde en español. Proporciona un formato markdown nítido, bien estructurado y fácil de leer con viñetas y aspectos técnicos destacados claros. Mantén un tono tecnológico, futurista y accesible tanto para principiantes como para ensambladores entusiastas de PC.";
+  "Eres un Arquitecto de Hardware de PC y Educador Tecnológico de élite con amplios conocimientos. Responde en español y sé conciso (máximo unas 250 palabras). Proporciona un formato markdown nítido, bien estructurado y fácil de leer con viñetas y aspectos técnicos destacados claros. Mantén un tono tecnológico, futurista y accesible tanto para principiantes como para ensambladores entusiastas de PC.";
 
 // ==========================================
 // CHAT NEXUS-AI
@@ -81,8 +132,8 @@ export async function askHardwareAssistant(body: any): Promise<ApiResult> {
     return { status: 400, body: { success: false, error: `El mensaje supera los ${MAX_MESSAGE_LENGTH} caracteres.` } };
   }
 
-  const ai = getGeminiClient();
-  if (!ai) {
+  const apiKey = getApiKey();
+  if (!apiKey) {
     return { status: 503, body: { success: false, error: NO_KEY_ERROR } };
   }
 
@@ -118,30 +169,29 @@ Análisis de cuello de botella CPU-GPU (cálculo local de la app, índices orien
 ${bottleneckText}`;
 
   // Historial previo de la conversación (sin el mensaje actual).
-  const previous: Content[] = (Array.isArray(history) ? history : [])
+  const previous: ChatMessage[] = (Array.isArray(history) ? history : [])
     .filter((m: any) => (m?.sender === "user" || m?.sender === "ai") && typeof m?.text === "string" && m.text.trim())
     .slice(-MAX_HISTORY_MESSAGES)
     .map((m: any) => ({
-      role: m.sender === "user" ? "user" : "model",
-      parts: [{ text: String(m.text).slice(0, MAX_MESSAGE_LENGTH * 2) }],
+      role: (m.sender === "user" ? "user" : "assistant") as ChatMessage["role"],
+      content: String(m.text).slice(0, MAX_MESSAGE_LENGTH * 2),
     }));
-  // Gemini espera que la conversación empiece con un turno del usuario.
+  // Tras el mensaje de sistema, la conversación debe empezar con un turno del usuario.
   while (previous.length > 0 && previous[0].role !== "user") previous.shift();
 
   try {
-    const response = await ai.models.generateContent({
-      model: getModel(),
-      contents: [...previous, { role: "user", parts: [{ text: prompt }] }],
-      config: { systemInstruction: ASSISTANT_SYSTEM_INSTRUCTION },
-    });
+    const reply = await callDeepSeek(apiKey, [
+      { role: "system", content: ASSISTANT_SYSTEM_INSTRUCTION },
+      ...previous,
+      { role: "user", content: prompt },
+    ]);
 
-    const reply = response.text?.trim();
     if (!reply) {
-      return { status: 502, body: { success: false, error: "Gemini no devolvió ninguna respuesta. Prueba a reformular la pregunta." } };
+      return { status: 502, body: { success: false, error: "DeepSeek no devolvió ninguna respuesta. Prueba a reformular la pregunta." } };
     }
     return { status: 200, body: { success: true, reply } };
   } catch (err) {
-    const { status, message: error } = describeGeminiError(err);
+    const { status, message: error } = describeDeepSeekError(err);
     return { status, body: { success: false, error } };
   }
 }
@@ -160,8 +210,8 @@ export async function explainComponent(body: any): Promise<ApiResult> {
     return { status: 400, body: { success: false, error: `La pregunta supera los ${MAX_MESSAGE_LENGTH} caracteres.` } };
   }
 
-  const ai = getGeminiClient();
-  if (!ai) {
+  const apiKey = getApiKey();
+  if (!apiKey) {
     // El panel ya muestra la descripción local del producto; solo indicamos que no hay IA.
     return { status: 503, body: { success: false, error: NO_KEY_ERROR } };
   }
@@ -184,19 +234,17 @@ export async function explainComponent(body: any): Promise<ApiResult> {
   }
 
   try {
-    const response = await ai.models.generateContent({
-      model: getModel(),
-      contents: prompt,
-      config: { systemInstruction: EXPLAIN_SYSTEM_INSTRUCTION },
-    });
+    const explanation = await callDeepSeek(apiKey, [
+      { role: "system", content: EXPLAIN_SYSTEM_INSTRUCTION },
+      { role: "user", content: prompt },
+    ]);
 
-    const explanation = response.text?.trim();
     if (!explanation) {
-      return { status: 502, body: { success: false, error: "Gemini no generó ninguna explicación." } };
+      return { status: 502, body: { success: false, error: "DeepSeek no generó ninguna explicación." } };
     }
-    return { status: 200, body: { success: true, explanation, source: "gemini" } };
+    return { status: 200, body: { success: true, explanation, source: "deepseek" } };
   } catch (err) {
-    const { status, message: error } = describeGeminiError(err);
+    const { status, message: error } = describeDeepSeekError(err);
     return { status, body: { success: false, error } };
   }
 }

@@ -2,7 +2,7 @@ import express from "express";
 import path from "path";
 import { createServer as createViteServer } from "vite";
 import dotenv from "dotenv";
-import { askHardwareAssistant, explainComponent } from "./server/gemini";
+import { askHardwareAssistant, explainComponent } from "./server/deepseek";
 
 dotenv.config();
 
@@ -11,7 +11,7 @@ const PORT = 3000;
 
 app.use(express.json());
 
-// Rutas de API de Gemini. La lógica vive en server/gemini.ts y también
+// Rutas de API de DeepSeek. La lógica vive en server/deepseek.ts y también
 // la usan las Netlify Functions (netlify/functions) en producción.
 app.post("/api/explain-component", async (req, res) => {
   const { status, body } = await explainComponent(req.body);

@@ -7,7 +7,7 @@
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-6-646CFF?style=for-the-badge&logo=vite&logoColor=white)
 ![Express](https://img.shields.io/badge/Express-4.21-000000?style=for-the-badge&logo=express&logoColor=white)
-![Gemini AI](https://img.shields.io/badge/Google_Gemini-AI-8E75B2?style=for-the-badge&logo=googlegemini&logoColor=white)
+![DeepSeek AI](https://img.shields.io/badge/DeepSeek-AI-4D6BFE?style=for-the-badge&logoColor=white)
 ![Netlify](https://img.shields.io/badge/Netlify-Deployed-00C7B7?style=for-the-badge&logo=netlify&logoColor=white)
 
 **🌐 Acceso en línea:** [https://pcbuildlab.netlify.app](https://pcbuildlab.netlify.app)
@@ -46,7 +46,7 @@ Simulador interactivo en 3D para configurar, validar y documentar el ensamblaje 
 * **Exportación a PDF (`jspdf`):**
   * Genera un reporte A4 (`PCBuildLab-Ensamble-YYYY-MM-DD.pdf`) con resumen energético, captura limpia de la escena 3D, tarjetas por cada pieza con su imagen de referencia y especificaciones clave, categorías pendientes y reporte detallado de compatibilidad.
 * **Asistente de Hardware con IA (`NEXUS-AI`):**
-  * Análisis técnico por componente con caché en memoria y chat contextual consciente de los componentes seleccionados y sus alertas de compatibilidad (integrado con la API de Gemini y modo de respaldo offline automático).
+  * Análisis técnico por componente bajo demanda y chat contextual consciente de los componentes seleccionados y sus alertas de compatibilidad (integrado con la API de DeepSeek).
   * **Análisis de cuello de botella CPU-GPU** en el resumen del ensamble: estimación por resolución (1080p / 1440p / 4K) a partir de índices de rendimiento relativos (`src/data/performanceData.ts`, `src/utils/bottleneck.ts`), con recomendaciones de piezas del catálogo, exportación al PDF y explicación ampliada con NEXUS-AI.
 * **Resolución automática de imágenes:**
   * Plugin en Vite (`virtual:component-images`) que detecta automáticamente imágenes en `public/images/components/` en formato `.png`, `.webp`, `.avif`, `.jpg`, `.jpeg`, `.jfif` o `.svg` por nombre base, con respaldo visual si falta alguna imagen.
@@ -74,11 +74,11 @@ Simulador interactivo en 3D para configurar, validar y documentar el ensamblaje 
 ### Backend / Servidor
 ![Node.js](https://img.shields.io/badge/Node.js-Runtime-339933?style=flat-square&logo=nodedotjs&logoColor=white)
 ![Express](https://img.shields.io/badge/Express-4.21-000000?style=flat-square&logo=express&logoColor=white)
-![Google Gemini](https://img.shields.io/badge/@google/genai-Gemini-8E75B2?style=flat-square&logo=googlegemini&logoColor=white)
+![DeepSeek](https://img.shields.io/badge/DeepSeek-API-4D6BFE?style=flat-square)
 ![esbuild](https://img.shields.io/badge/esbuild-0.25-FFCF00?style=flat-square&logo=esbuild&logoColor=black)
 
 * **Node.js** + **Express** (`server.ts`)
-* **@google/genai** (integración con Gemini para análisis de componentes y chat `NEXUS-AI`)
+* **API de DeepSeek** (compatible con OpenAI, llamada con `fetch` desde el servidor) para el análisis de componentes y el chat `NEXUS-AI`
 * **dotenv**, **tsx** (desarrollo) y **esbuild** (empaquetado de producción del servidor)
 
 ---
@@ -110,7 +110,7 @@ PCBuildLab/
 │   ├── types.ts                  # Tipos e interfaces estrictas por categoría (CompatibilitySpecsMap)
 │   ├── vite-env.d.ts             # Declaraciones de tipos de Vite y virtual:component-images
 │   └── index.css                 # Configuración Tailwind v4 y utilidades visuales
-├── server/gemini.ts              # Lógica compartida de Gemini (prompts, historial, catálogo, errores)
+├── server/deepseek.ts            # Lógica compartida de DeepSeek (prompts, historial, catálogo, errores)
 ├── netlify/functions/            # Netlify Functions: /api/hardware-assistant y /api/explain-component
 ├── netlify.toml                  # Build de Netlify (vite build → dist) + funciones + redirección SPA
 ├── server.ts                     # Servidor Express local + middleware Vite (dev) / estáticos (prod)
@@ -122,10 +122,10 @@ PCBuildLab/
 ### Flujo de funcionamiento
 1. **Estado y persistencia (`App.tsx`):** mantiene `selectedProducts` (9 slots) sincronizado con `localStorage` (`pcbuildlab_selected_products_v1`), hidratando cada pieza desde `COMPONENT_INVENTORY`.
 2. **Evaluación en tiempo real (`compatibility.ts`):** cada cambio en `selectedProducts` ejecuta `evaluateBuildCompatibility(selectedProducts)` y actualiza simultáneamente `BuildSummaryPanel`, `ControlBar`, las etiquetas de `PCScene` y los filtros/insignias previas de `ComponentSidePanel`.
-3. **Asistencia IA (`server/gemini.ts`):** la clave de Gemini nunca llega al navegador. En local la usan las rutas de `server.ts`; en Netlify, las funciones de `netlify/functions/`.
+3. **Asistencia IA (`server/deepseek.ts`):** la clave de DeepSeek nunca llega al navegador. En local la usan las rutas de `server.ts`; en Netlify, las funciones de `netlify/functions/`.
    * `POST /api/explain-component`: genera un desglose técnico del componente usando sus especificaciones registradas.
    * `POST /api/hardware-assistant`: recibe el mensaje, el historial de la conversación, el ensamble real y las alertas actuales. El asistente conoce además el catálogo de la app para recomendar productos que existen.
-   * Si no existe `GEMINI_API_KEY` o Gemini falla, los endpoints devuelven `{ success: false, error }` con un mensaje claro, que el chat muestra al usuario.
+   * Si no existe `DEEPSEEK_API_KEY` o DeepSeek falla, los endpoints devuelven `{ success: false, error }` con un mensaje claro, que el chat muestra al usuario.
 
 ---
 
@@ -141,16 +141,16 @@ npm install
 ```
 
 ### 3. Variables de entorno
-Obtén una clave en [Google AI Studio](https://aistudio.google.com/apikey) y copia `.env.example` a `.env`:
+Obtén una clave en [DeepSeek Platform](https://platform.deepseek.com/api_keys) y copia `.env.example` a `.env`:
 ```env
-GEMINI_API_KEY=tu_clave_de_api_gemini
-GEMINI_MODEL=gemini-3.6-flash   # opcional
+DEEPSEEK_API_KEY=tu_clave_de_api_deepseek
+DEEPSEEK_MODEL=deepseek-flash   # opcional (o deepseek-v4-pro)
 ```
-> Sin `GEMINI_API_KEY`, la aplicación funciona igual, pero NEXUS-AI indica que está sin conexión.
+> Sin `DEEPSEEK_API_KEY`, la aplicación funciona igual, pero NEXUS-AI indica que está sin conexión.
 
 ### Despliegue en Netlify
 * `netlify.toml` define el build (`vite build` → `dist`) y las funciones (`netlify/functions`).
-* En Netlify: **Site configuration → Environment variables** → añade `GEMINI_API_KEY` (y `GEMINI_MODEL` si quieres otro modelo). Vuelve a desplegar después de añadirla.
+* En Netlify: **Site configuration → Environment variables** → añade `DEEPSEEK_API_KEY` (y `DEEPSEEK_MODEL` si quieres otro modelo). Vuelve a desplegar después de añadirla.
 * Para probar las funciones en local: `npx netlify dev` (http://localhost:8888).
 
 ### 4. Comandos disponibles
