@@ -106,7 +106,10 @@ PCBuildLab/
 │   ├── types.ts                  # Tipos e interfaces estrictas por categoría (CompatibilitySpecsMap)
 │   ├── vite-env.d.ts             # Declaraciones de tipos de Vite y virtual:component-images
 │   └── index.css                 # Configuración Tailwind v4 y utilidades visuales
-├── server.ts                     # Servidor Express + middleware Vite (dev) / estáticos (prod) + API Gemini
+├── server/gemini.ts              # Lógica compartida de Gemini (prompts, historial, catálogo, errores)
+├── netlify/functions/            # Netlify Functions: /api/hardware-assistant y /api/explain-component
+├── netlify.toml                  # Build de Netlify (vite build → dist) + funciones + redirección SPA
+├── server.ts                     # Servidor Express local + middleware Vite (dev) / estáticos (prod)
 ├── vite.config.ts                # Configuración Vite + plugin pcbuildlab-component-images
 ├── tsconfig.json                 # Configuración TypeScript
 └── package.json                  # Dependencias y scripts
@@ -115,10 +118,10 @@ PCBuildLab/
 ### Flujo de funcionamiento
 1. **Estado y persistencia (`App.tsx`):** mantiene `selectedProducts` (9 slots) sincronizado con `localStorage` (`pcbuildlab_selected_products_v1`), hidratando cada pieza desde `COMPONENT_INVENTORY`.
 2. **Evaluación en tiempo real (`compatibility.ts`):** cada cambio en `selectedProducts` ejecuta `evaluateBuildCompatibility(selectedProducts)` y actualiza simultáneamente `BuildSummaryPanel`, `ControlBar`, las etiquetas de `PCScene` y los filtros/insignias previas de `ComponentSidePanel`.
-3. **Asistencia IA (`server.ts`):**
+3. **Asistencia IA (`server/gemini.ts`):** la clave de Gemini nunca llega al navegador. En local la usan las rutas de `server.ts`; en Netlify, las funciones de `netlify/functions/`.
    * `POST /api/explain-component`: genera un desglose técnico del componente usando sus especificaciones registradas.
-   * `POST /api/hardware-assistant`: recibe el listado real del ensamble y las alertas actuales para responder consultas sobre el equipo armado.
-   * Si no existe `GEMINI_API_KEY`, ambos endpoints devuelven respuestas de respaldo útiles sin interrumpir la aplicación.
+   * `POST /api/hardware-assistant`: recibe el mensaje, el historial de la conversación, el ensamble real y las alertas actuales. El asistente conoce además el catálogo de la app para recomendar productos que existen.
+   * Si no existe `GEMINI_API_KEY` o Gemini falla, los endpoints devuelven `{ success: false, error }` con un mensaje claro, que el chat muestra al usuario.
 
 ---
 
@@ -133,12 +136,18 @@ PCBuildLab/
 npm install
 ```
 
-### 3. Variables de entorno (opcional)
-Crea un archivo `.env` en la raíz del proyecto si deseas habilitar respuestas en tiempo real con Gemini:
+### 3. Variables de entorno
+Obtén una clave en [Google AI Studio](https://aistudio.google.com/apikey) y copia `.env.example` a `.env`:
 ```env
 GEMINI_API_KEY=tu_clave_de_api_gemini
+GEMINI_MODEL=gemini-3.6-flash   # opcional
 ```
-> Si no configuras `GEMINI_API_KEY`, la aplicación funcionará normalmente en modo sin conexión para los módulos de IA.
+> Sin `GEMINI_API_KEY`, la aplicación funciona igual, pero NEXUS-AI indica que está sin conexión.
+
+### Despliegue en Netlify
+* `netlify.toml` define el build (`vite build` → `dist`) y las funciones (`netlify/functions`).
+* En Netlify: **Site configuration → Environment variables** → añade `GEMINI_API_KEY` (y `GEMINI_MODEL` si quieres otro modelo). Vuelve a desplegar después de añadirla.
+* Para probar las funciones en local: `npx netlify dev` (http://localhost:8888).
 
 ### 4. Comandos disponibles
 

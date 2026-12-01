@@ -1,0 +1,14 @@
+[build]
+  command = "vite build"
+  publish = "dist"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+# SPA: cualquier ruta que no sea un archivo ni una función devuelve index.html.
+# Las funciones con `config.path` (/api/...) tienen prioridad sobre esta regla.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

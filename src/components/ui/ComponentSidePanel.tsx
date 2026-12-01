@@ -136,6 +136,10 @@ export const ComponentSidePanel: React.FC<ComponentSidePanelProps> = ({
             source: resolvedSource
           });
         }
+      } else if (question && data.error) {
+        // Sin IA disponible: avisar al usuario en vez de ignorar su pregunta.
+        setExplanation(`**NEXUS-AI no disponible:** ${data.error}`);
+        setAiSource('default');
       }
     } catch (error) {
       console.error('Error al obtener la explicación de Gemini:', error);

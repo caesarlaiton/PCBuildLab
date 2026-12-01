@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Bot, X, Send, Sparkles, Loader2, Cpu, CheckCircle } from 'lucide-react';
+import ReactMarkdown from 'react-markdown';
 import { ComponentId, BuildPreset, InventoryComponent } from '../../types';
 import { CompatibilityResult } from '../../utils/compatibility';
 import { playSelectSound } from '../../utils/audio';
@@ -43,6 +44,8 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
 
     playSelectSound();
     const userMsg = input.trim();
+    // Historial previo (sin el saludo inicial) para que NEXUS-AI recuerde la conversación.
+    const history = messages.slice(1);
     setInput('');
     setMessages((prev) => [...prev, { sender: 'user', text: userMsg }]);
     setLoading(true);
@@ -62,6 +65,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           message: userMsg,
+          history,
           activeComponent: activeComponentId,
           preset: activePreset,
           selectedBuild: selectedBuildSummary,
@@ -74,7 +78,10 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
       } else {
         setMessages((prev) => [
           ...prev,
-          { sender: 'ai', text: 'Se produjo una interrupción en la señal. Por favor, inténtalo de nuevo.' },
+          {
+            sender: 'ai',
+            text: `⚠️ ${data.error || 'Se produjo una interrupción en la señal. Por favor, inténtalo de nuevo.'}`,
+          },
         ]);
       }
     } catch (err) {
@@ -82,7 +89,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
         ...prev,
         {
           sender: 'ai',
-          text: 'Modo sin conexión: asegúrate de que GEMINI_API_KEY esté configurada para obtener inteligencia de hardware en tiempo real.',
+          text: '⚠️ No se pudo contactar con el servidor de NEXUS-AI. Revisa tu conexión e inténtalo de nuevo.',
         },
       ]);
     } finally {
@@ -158,7 +165,13 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
                     : 'bg-slate-50 border border-slate-200 text-slate-900 font-normal'
                 }`}
               >
-                {m.text}
+                {m.sender === 'ai' ? (
+                  <div className="space-y-2 [&_ul]:list-disc [&_ul]:pl-4 [&_ol]:list-decimal [&_ol]:pl-4 [&_li]:mt-0.5 [&_strong]:font-bold [&_h1]:font-bold [&_h2]:font-bold [&_h3]:font-bold [&_code]:font-mono [&_code]:bg-slate-200 [&_code]:px-1 [&_code]:rounded">
+                    <ReactMarkdown>{m.text}</ReactMarkdown>
+                  </div>
+                ) : (
+                  m.text
+                )}
               </div>
             </div>
           ))}
