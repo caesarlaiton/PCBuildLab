@@ -62,6 +62,7 @@ export default function App() {
   const [explodedFactor, setExplodedFactor] = useState<number>(0);
   const [resetCameraTrigger, setResetCameraTrigger] = useState<number>(0);
   const [isAIAssistantOpen, setIsAIAssistantOpen] = useState<boolean>(false);
+  const [aiInitialPrompt, setAiInitialPrompt] = useState<string>('');
   const [isSummaryOpen, setIsSummaryOpen] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
   );
@@ -252,6 +253,10 @@ export default function App() {
         }}
         onRemoveProduct={handleProductRemove}
         onExportPdf={handleExportPdf}
+        onAskAI={(prompt) => {
+          setAiInitialPrompt(prompt);
+          setIsAIAssistantOpen(true);
+        }}
       />
 
       <ComponentSidePanel
@@ -281,7 +286,11 @@ export default function App() {
 
       <AIAssistantModal
         isOpen={isAIAssistantOpen}
-        onClose={() => setIsAIAssistantOpen(false)}
+        onClose={() => {
+          setIsAIAssistantOpen(false);
+          setAiInitialPrompt('');
+        }}
+        initialPrompt={aiInitialPrompt}
         activeComponentId={selectedComponentId}
         activePreset={activePreset}
         selectedProducts={selectedProducts}

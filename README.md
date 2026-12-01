@@ -44,6 +44,7 @@ Simulador interactivo en 3D para configurar, validar y documentar el ensamblaje 
   * Genera un reporte A4 (`PCBuildLab-Ensamble-YYYY-MM-DD.pdf`) con resumen energético, captura limpia de la escena 3D, tarjetas por cada pieza con su imagen de referencia y especificaciones clave, categorías pendientes y reporte detallado de compatibilidad.
 * **Asistente de Hardware con IA (`NEXUS-AI`):**
   * Análisis técnico por componente con caché en memoria y chat contextual consciente de los componentes seleccionados y sus alertas de compatibilidad (integrado con la API de Gemini y modo de respaldo offline automático).
+  * **Análisis de cuello de botella CPU-GPU** en el resumen del ensamble: estimación por resolución (1080p / 1440p / 4K) a partir de índices de rendimiento relativos (`src/data/performanceData.ts`, `src/utils/bottleneck.ts`), con recomendaciones de piezas del catálogo, exportación al PDF y explicación ampliada con NEXUS-AI.
 * **Resolución automática de imágenes:**
   * Plugin en Vite (`virtual:component-images`) que detecta automáticamente imágenes en `public/images/components/` en formato `.png`, `.webp`, `.avif`, `.jpg`, `.jpeg`, `.jfif` o `.svg` por nombre base, con respaldo visual si falta alguna imagen.
 

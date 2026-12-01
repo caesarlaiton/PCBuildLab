@@ -50,6 +50,7 @@ const ASSISTANT_SYSTEM_INSTRUCTION = `Eres 'NEXUS-AI', un Asistente de Hardware 
 Responde siempre en español, de forma concisa, técnicamente precisa y con un tono moderno y atractivo de experto en tecnología. Usa markdown ligero (negritas, listas cortas) cuando ayude a la lectura.
 Al recomendar componentes, prioriza los productos del catálogo de la aplicación (abajo) y nómbralos tal cual aparecen; si lo ideal no está en el catálogo, dilo explícitamente.
 Ten en cuenta el ensamble actual del usuario y sus alertas de compatibilidad cuando sean relevantes para la pregunta.
+Cuando pregunten por cuellos de botella o equilibrio CPU-GPU, usa como base el análisis local que recibes en el contexto (porcentajes por resolución): explica por qué ocurre (a baja resolución la CPU limita más; a alta resolución la carga pasa a la GPU), qué significa en la práctica y qué piezas del catálogo lo mejorarían. No inventes cifras de FPS exactas.
 Si las condiciones del mercado (precios, nuevos lanzamientos) dificultan determinar un ganador claro, explica las ventajas y desventajas.
 
 Catálogo de la aplicación:
@@ -70,6 +71,7 @@ export async function askHardwareAssistant(body: any): Promise<ApiResult> {
     preset,
     selectedBuild = [],
     compatibilityIssues = [],
+    bottleneck = [],
   } = body ?? {};
 
   if (typeof message !== "string" || !message.trim()) {
@@ -94,6 +96,14 @@ export async function askHardwareAssistant(body: any): Promise<ApiResult> {
       ? compatibilityIssues.map((issue: any) => `- [${String(issue.status).toUpperCase()}] ${issue.title}: ${issue.message}`).join("\n")
       : "Sin incompatibilidades ni advertencias detectadas hasta el momento.";
 
+  const bottleneckText =
+    Array.isArray(bottleneck) && bottleneck.length > 0
+      ? bottleneck
+          .slice(0, 3)
+          .map((b: any) => `- ${b.line}. ${b.message}${b.recommendation ? ` Sugerencia: ${b.recommendation}` : ""}`)
+          .join("\n")
+      : "No disponible (falta elegir CPU o GPU).";
+
   const prompt = `Pregunta del usuario: "${message.trim()}"
 
 Contexto: Actualmente enfocado en "${activeComponent || "Equipo de PC Completo"}" en el perfil "${preset || "gaming"}".
@@ -102,7 +112,10 @@ Ensamble actual del usuario:
 ${buildText}
 
 Alertas/Incompatibilidades actuales:
-${issuesText}`;
+${issuesText}
+
+Análisis de cuello de botella CPU-GPU (cálculo local de la app, índices orientativos):
+${bottleneckText}`;
 
   // Historial previo de la conversación (sin el mensaje actual).
   const previous: Content[] = (Array.isArray(history) ? history : [])

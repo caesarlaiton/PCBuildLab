@@ -16,6 +16,7 @@ import {
 } from '../../utils/compatibility';
 import { playSelectSound } from '../../utils/audio';
 import { ProductThumbnail } from './ProductThumbnail';
+import { BottleneckAnalysis } from './BottleneckAnalysis';
 
 interface BuildSummaryPanelProps {
   isOpen: boolean;
@@ -26,6 +27,7 @@ interface BuildSummaryPanelProps {
   onSelectSlot: (id: ComponentId) => void;
   onRemoveProduct: (id: ComponentId) => void;
   onExportPdf: () => Promise<void>;
+  onAskAI?: (prompt: string) => void;
 }
 
 const SLOTS: { id: ComponentId; label: string; shortLabel: string }[] = [
@@ -48,7 +50,8 @@ export const BuildSummaryPanel: React.FC<BuildSummaryPanelProps> = ({
   compatibilityResults,
   onSelectSlot,
   onRemoveProduct,
-  onExportPdf
+  onExportPdf,
+  onAskAI
 }) => {
   const [exporting, setExporting] = useState(false);
 
@@ -179,6 +182,14 @@ export const BuildSummaryPanel: React.FC<BuildSummaryPanelProps> = ({
               )}
             </div>
           </div>
+
+          {/* Análisis de cuello de botella CPU-GPU */}
+          <BottleneckAnalysis
+            cpu={selectedProducts.cpu}
+            gpu={selectedProducts.gpu}
+            onSelectSlot={onSelectSlot}
+            onAskAI={onAskAI}
+          />
 
           {/* Lista de los 7 slots */}
           <div className="space-y-2">

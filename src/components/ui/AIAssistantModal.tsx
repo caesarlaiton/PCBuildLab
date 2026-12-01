@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Bot, X, Send, Sparkles, Loader2, Cpu, CheckCircle } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { ComponentId, BuildPreset, InventoryComponent } from '../../types';
 import { CompatibilityResult } from '../../utils/compatibility';
 import { playSelectSound } from '../../utils/audio';
+import { analyzeAllResolutions, formatBottleneckLine } from '../../utils/bottleneck';
 
 interface AIAssistantModalProps {
   isOpen: boolean;
@@ -12,6 +13,8 @@ interface AIAssistantModalProps {
   activePreset: BuildPreset;
   selectedProducts: Record<ComponentId, InventoryComponent | null>;
   compatibilityResults: CompatibilityResult[];
+  /** Pregunta que se escribe en el input al abrir el chat (p. ej. desde el análisis de cuello de botella). */
+  initialPrompt?: string;
 }
 
 interface Message {
@@ -26,6 +29,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
   activePreset,
   selectedProducts,
   compatibilityResults,
+  initialPrompt,
 }) => {
   const [messages, setMessages] = useState<Message[]>([
     {
@@ -35,6 +39,10 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (isOpen && initialPrompt) setInput(initialPrompt);
+  }, [isOpen, initialPrompt]);
 
   if (!isOpen) return null;
 
@@ -70,6 +78,11 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
           preset: activePreset,
           selectedBuild: selectedBuildSummary,
           compatibilityIssues: compatibilityResults.filter((r) => r.status !== 'compatible'),
+          bottleneck: analyzeAllResolutions(selectedProducts.cpu, selectedProducts.gpu).map((r) => ({
+            line: formatBottleneckLine(r),
+            message: r.message,
+            recommendation: r.recommendation,
+          })),
         }),
       });
       const data = await res.json();
@@ -98,6 +111,7 @@ export const AIAssistantModal: React.FC<AIAssistantModalProps> = ({
   };
 
   const quickPrompts = [
+    '¿Tengo cuello de botella entre mi CPU y mi GPU?',
     '¿Cómo calculo el wattage necesario para la PSU?',
     '¿La CPU hará cuello de botella a la RTX 4090 jugando en 1440p?',
     '¿Cuál es la diferencia entre memoria RAM DDR4 y DDR5?',

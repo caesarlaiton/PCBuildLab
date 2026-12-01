@@ -2,6 +2,7 @@ import { jsPDF } from 'jspdf';
 import type { ComponentId, InventoryComponent } from '../types';
 import { CompatibilityResult, getPowerSupplyCapacity } from './compatibility';
 import { resolveComponentImage } from './componentImages';
+import { analyzeAllResolutions, formatBottleneckLine } from './bottleneck';
 
 interface ExportBuildPdfParams {
   selectedProducts: Record<ComponentId, InventoryComponent | null>;
@@ -216,6 +217,34 @@ export async function exportBuildToPdf({
   }
 
   cursorY += summaryBoxHeight + 8;
+
+  // ==========================================
+  // ANÁLISIS DE CUELLO DE BOTELLA CPU-GPU
+  // ==========================================
+  const bottleneckResults = analyzeAllResolutions(selectedProducts.cpu, selectedProducts.gpu);
+  if (bottleneckResults.length > 0) {
+    const lineH = 5.5;
+    const boxH = 11 + bottleneckResults.length * lineH;
+    doc.setFillColor(248, 250, 252);
+    doc.setDrawColor(203, 213, 225);
+    doc.roundedRect(margin, cursorY, contentWidth, boxH, 2.5, 2.5, 'FD');
+
+    doc.setTextColor(15, 23, 42);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(10);
+    doc.text('CUELLO DE BOTELLA CPU-GPU (ESTIMACIÓN)', margin + 4, cursorY + 7);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.5);
+    bottleneckResults.forEach((r, i) => {
+      if (r.severity === 'severe') doc.setTextColor(185, 28, 28);
+      else if (r.severity === 'moderate' || r.severity === 'mild') doc.setTextColor(180, 83, 9);
+      else doc.setTextColor(4, 120, 87);
+      doc.text(formatBottleneckLine(r), margin + 4, cursorY + 13 + i * lineH);
+    });
+
+    cursorY += boxH + 8;
+  }
 
   // ==========================================
   // LISTADO DE COMPONENTES CON IMÁGENES
