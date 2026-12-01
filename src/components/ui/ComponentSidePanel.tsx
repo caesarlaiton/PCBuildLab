@@ -223,12 +223,14 @@ export const ComponentSidePanel: React.FC<ComponentSidePanelProps> = ({
   });
 
   return (
-    <div
-      onClick={(e) => e.stopPropagation()}
-      onPointerDown={(e) => e.stopPropagation()}
-      className="fixed inset-y-0 right-0 z-30 w-full sm:w-[380px] md:w-[420px] p-3 pt-[74px] pb-[78px] pointer-events-auto flex flex-col justify-between opacity-95 hover:opacity-100 transition-opacity duration-300"
-    >
-      <div className="h-full glass-panel rounded-2xl flex flex-col overflow-hidden transition-all duration-300 shadow-2xl border border-slate-300/80">
+    // El contenedor exterior deja pasar los clics (pointer-events-none): su relleno superior e
+    // inferior queda encima de la cabecera y de la barra de control. Solo la tarjeta es interactiva.
+    <div className="fixed inset-y-0 right-0 z-30 w-full sm:w-[380px] md:w-[420px] p-3 pt-[74px] pb-[78px] pointer-events-none flex flex-col justify-between opacity-95 hover:opacity-100 transition-opacity duration-300">
+      <div
+        onClick={(e) => e.stopPropagation()}
+        onPointerDown={(e) => e.stopPropagation()}
+        className="h-full pointer-events-auto glass-panel rounded-2xl flex flex-col overflow-hidden transition-all duration-300 shadow-2xl border border-slate-300/80"
+      >
         <div className="p-3 px-5 border-b border-slate-200 flex items-center justify-between bg-slate-50/90">
           <div className="flex items-center gap-1.5">
             <button

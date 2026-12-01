@@ -89,12 +89,13 @@ export const BuildSummaryPanel: React.FC<BuildSummaryPanelProps> = ({
   };
 
   return (
-    <aside
-      onClick={(e) => e.stopPropagation()}
-      onPointerDown={(e) => e.stopPropagation()}
-      className="fixed inset-y-0 left-0 z-30 w-full sm:w-[360px] md:w-[390px] p-3 pt-[74px] pb-[78px] pointer-events-auto flex flex-col"
-    >
-      <div className="h-full glass-panel rounded-2xl flex flex-col overflow-hidden shadow-2xl border border-slate-300/80">
+    // Igual que el panel derecho: solo la tarjeta captura clics, no el relleno que pisa la cabecera.
+    <aside className="fixed inset-y-0 left-0 z-30 w-full sm:w-[360px] md:w-[390px] p-3 pt-[74px] pb-[78px] pointer-events-none flex flex-col">
+      <div
+        onClick={(e) => e.stopPropagation()}
+        onPointerDown={(e) => e.stopPropagation()}
+        className="h-full pointer-events-auto glass-panel rounded-2xl flex flex-col overflow-hidden shadow-2xl border border-slate-300/80"
+      >
         {/* Cabecera */}
         <div className="p-3 px-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/90">
           <div className="flex items-center gap-2">
